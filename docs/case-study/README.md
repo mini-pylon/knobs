@@ -19,7 +19,7 @@ Most posts about "testing AI skills" stop at prompt linting or toy unit tests. W
 | **2. Borrowing a Testing Pyramid** | *What a Rust generative-UI engine taught a JS dev-tool* | Looking at our sibling project (`sandbook` PR #47), three ideas transferred almost 1:1 without heavy dependencies: (1) model-actionable error hints (`did you mean`), (2) 100K-case property-based invariants + planted-bug verification, and (3) tiered behavioral `runs` evals with role-based assertions and commit-stamped JSONL logs. | Architecture diagram of the 3-layer pyramid (`near.js` → `100K invariants + planted mutants` → `Playwright skill evals`) |
 | **3. Hardening the Core** | *600,000 cases in 1.46 seconds (and proving the tests aren't lying)* | Writing a zero-dependency seeded PRNG (`tests/invariants/arb.mjs`) and 7 core invariants (normalization idempotence, `-0` canonicalization, oracle state-machine equivalence, console fuzzing, path traversal containment, `/__knobs/save` atomicity), then deliberately planting 6 bugs (`planted.test.mjs`) to prove the suite catches real regressions. | `assets/invariants-100k.txt` + short snippet of `planted.test.mjs` |
 | **4. Designing Non-Brittle Skill Evals** | *Grade behavior, not variable names* | Why naive evals fail: if you assert that an agent named a control `hero.liftPx`, you fail good engineering. Instead, we built 3 offline Vite fixture repos (`landing-react`, `motion-vanilla`, `wrapup-react`) and 5 tiered cases that boot Vite + Playwright, inspect Shadow DOM roles, tweak controls, verify the live page actually mutates, and test `/__knobs/save` round-trips. | `evals/cases/*.json` table (Tiers 1–5) |
-| **5. What Happened on the First Live Runs** | *The grader (and the eval author) failed before the agent did* | The best two twists in the story: (1) On Run #1 (`2-landing-hud-plank`), Claude nailed the task — even inventing a shared `hover.ts` module and a rest-vs-hover glow picture inside the Plank HUD — while our grader scored it **3/8 FAIL** because of 4 false-negative assumptions (git worktrees, `.term-trigger[data-variant]`, Plank `.term-pills`, hidden DOM panes). Fixing the grader made Run #1 **19/19 PASS** and Runs #2 & #3 pass **100% on the first try**. (2) On Run #4 (`5-wrapup-decisions`), Claude obeyed `SKILL.md` *more faithfully than our own eval prompt*: it refused to violate `Never: Strip the drawer from the prototype branch`, committed `docs/knobs-proto-hero.md` on `proto-hero`, baked the values onto a new `hero-chosen-values` branch, AND politely reported a real TypeScript bug (`tabs: ['changes', 'notes']`) in our own fixture! | Side-by-side screenshots across all 4 runs (`run-01`..`run-04`) + Claude's `docs/knobs-proto-hero.md` + git commit graph |
+| **5. What Happened on the First Live Runs** | *The grader (and the eval author) failed before the agent did* | The best two twists in the story: (1) On Run #1 (`2-landing-hud-plank`), Claude nailed the task — even inventing a shared `hover.ts` module and a rest-vs-hover glow picture inside the Plank HUD — while our grader scored it **3/8 FAIL** because of 4 false-negative assumptions (git worktrees, `.term-trigger[data-variant]`, Plank `.term-pills`, hidden DOM panes). Fixing the grader made Run #1 **19/19 PASS** and Runs #2, #3, and #5 pass **100% on the first try**. (2) On Run #4 (`5-wrapup-decisions`), Claude obeyed `SKILL.md` *more faithfully than our own eval prompt*: it refused to violate `Never: Strip the drawer from the prototype branch`, committed `docs/knobs-proto-hero.md` on `proto-hero`, baked the values onto a new `hero-chosen-values` branch, AND politely reported a real TypeScript bug (`tabs: ['changes', 'notes']`) in our own fixture! | Side-by-side screenshots across all 5 runs (`run-01`..`run-05`) + Claude's `docs/knobs-proto-hero.md` + git commit graph |
 | **6. The Loop** | *Continuous skill regression tracking* | Every graded run appends a commit-stamped JSONL record (`evals/results/<agent>-<commit>.jsonl`) and can archive screenshots + generated code (`npm run eval:archive`) or drop controls straight into the workbench (`--draft`). Now editing `SKILL.md` is measurable engineering, not vibes. | JSONL ledger example + workbench / eval workflow commands |
 
 ### Why Readers Will Care (The Takeaways)
@@ -117,14 +117,30 @@ Most posts about "testing AI skills" stop at prompt linting or toy unit tests. W
   - [shot-1280.png](assets/run-04-wrapup-decisions/shot-1280.png) (final shipped page with baked values and zero `knobs` runtime)
   - [code/docs/knobs-proto-hero.md](assets/run-04-wrapup-decisions/code/docs/knobs-proto-hero.md), [code/src/App.tsx](assets/run-04-wrapup-decisions/code/src/App.tsx)
 
-### Aggregate Scorecard (4 Live Claude Runs Across Tiers 2–5)
+### Step 8 — Live Eval Run #5: `1-landing-basic` (`claude`)
+- **Command**: `npm run eval:run -- --case 1-landing-basic --agent claude`
+- **Commit**: `9404c75` (post-commit-organization)
+- **Agent time**: `350.4s` (exit 0)
+- **Score**: **18/18 PASS (100%) on the first try** (`3.55s` grade time).
+- **Notable agent behavior**:
+  - Branched `proto-landing` cleanly and wired 7 focused controls across 3 groups (`hero`, `card`, `theme`) in default bottom drawer + `terminal` theme, preserving all original copy defaults verbatim.
+  - Adapted the `before-after` exemplar for the `card` group (`src/knobs/card.ts` sharing `src/cardHover.ts` math with `App.tsx`), deliberately drawing on a lighter grey stage with a dashed rest-position outline so the dark drop shadow remains legible.
+  - Self-verified in headless Chromium at `1280px` and `761px`, confirmed `save` and `reset` round-trips, and verified clean `tsc --noEmit` + `vite build`.
+- **Archived assets**: [assets/run-05-landing-basic/](assets/run-05-landing-basic/)
+  - [report.md](assets/run-05-landing-basic/report.md)
+  - [agent.log](assets/run-05-landing-basic/agent.log)
+  - [shot-1280.png](assets/run-05-landing-basic/shot-1280.png), [shot-761.png](assets/run-05-landing-basic/shot-761.png)
+  - [code/src/controls.ts](assets/run-05-landing-basic/code/src/controls.ts), [code/src/cardHover.ts](assets/run-05-landing-basic/code/src/cardHover.ts), [code/src/knobs/card.ts](assets/run-05-landing-basic/code/src/knobs/card.ts)
+
+### Aggregate Scorecard (5 Live Claude Runs Across All Tiers 1–5)
 
 | Run | Case | Tier | Stack & Form Factor | Agent Time | Grade | Key Highlight |
 | --- | --- | --- | --- | --- | --- | --- |
+| 05 | `1-landing-basic` | T1 | React + TS, Bottom Drawer, Terminal | 350.4s | **18/18 PASS** *(first try)* | 7 focused controls, `before-after` card hover picture on high-contrast grey stage |
 | 01 | `2-landing-hud-plank` | T2 | React + TS, Floating HUD, Plank | 394.6s | **19/19 PASS** *(after 4 grader fixes)* | Unprompted rest-vs-hover glow picture + shared `hover.ts` math |
 | 02 | `3-motion-vanilla-picture` | T3 | Vanilla JS, Bottom Drawer, Terminal | 310.9s | **14/14 PASS** *(first try)* | Two live pictures (`curve-trace` + east-zero `angle-dial` + stage miniature) |
 | 03 | `4-landing-presets-tabs` | T4 | React + TS, Bottom Drawer, Plank | 358.9s | **18/18 PASS** *(first try)* | 21 controls, 3 presets excluding copy, `?knobs=` `urlSync`, 4 built-in tabs |
 | 04 | `5-wrapup-decisions` | T5 | React + TS, Prototype Wrap-up | 81.7s | **10/10 PASS** *(after aligning grader to SKILL.md)* | Preserved `proto-hero` + `docs/knobs-proto-hero.md`, baked values on new branch, caught fixture TS bug |
 
-**Total checks passed across all 4 live runs: 61/61 (100%)** — with **zero runtime console errors**, **zero TypeScript errors**, and **6 real grader/fixture bugs caught and fixed** along the way.
+**Total checks passed across all 5 live runs (Tiers 1–5): 79/79 (100%)** — with **zero runtime console errors**, **zero TypeScript errors**, and **6 real grader/fixture bugs caught and fixed** along the way.
 

@@ -1,0 +1,43 @@
+EXIT=0
+--- STDOUT ---
+Live controls are wired on the `proto-landing` branch: press backtick on the page to open the drawer, type `save` to write `knobs.values.json`, and press `~` for the performance tab. Nothing is committed yet, and the dev server I used for checking is stopped (the "failed" task notice was me killing it), so start it again with `npm run dev`.
+
+Final screenshot, drawer open on the `card` group: `/tmp/knobs-landing/card-drawer-1280.png` (the 761 px version is beside it as `card-drawer-761.png`).
+
+## Controls
+
+| Control | Type | Default |
+|---|---|---|
+| `hero.layout` | select: `split`, `centered` | `split` |
+| `hero.headline` | text | `Ship interfaces you can actually tune` |
+| `hero.cta` | text | `Start building` |
+| `card.lift` | number, 0–24 px | `6` |
+| `card.scale` | number, 1–1.1 | `1.02` |
+| `card.shadow` | number, 0–100 px blur | `60` |
+| `theme.accent` | color | `#e8c547` |
+
+All seven are read in `src/App.tsx`. With nothing touched the page renders exactly as before: same classes, copy, accent, and hover transform and shadow strings.
+
+## What I checked
+- **Page:** in headless Chromium I changed every control and confirmed the layout, headline, button label, accent and hover style followed.
+- **Save:** `save` wrote the changed values to `knobs.values.json`, and `reset` then `save` returned it to `{}`.
+- **Picture:** the `card` group shows the card at rest and hovered, adapted from the `before-after` exemplar. It passed the exemplar's points at 1280 and 761 px: both sides labelled, one scale and baseline, nothing clipped at the maximums, and changing `scale` alters only the hover side.
+- **Build:** typecheck and `vite build` are clean.
+
+## Decisions I made for you
+- **No proposal stop:** the skill says to wait for you to trim the control list; since you said not to ask, I wired the list above as-is. Controls are easy to drop from `src/controls.ts`.
+- **Shadow is one number:** `card.shadow` is the hover blur, and the downward offset follows at 0.4 px per px of blur (24 px at the default 60). Opacity stays at 0.45 and the resting shadow is unchanged.
+- **Picture stage is lighter than the page:** the black shadow is nearly invisible on the page's own background, so the picture draws on a grey stage to show its reach. The dashed outline on the hover side marks where the card rests.
+- **Drawer options:** default bottom drawer and `terminal` theme, no extra tabs or presets.
+
+## Install note
+In this fixture, a plain `npm install --save-dev file:$KNOBS_DIR` would have deleted `vite` and `tsc` from your knobs checkout's `node_modules/.bin`. The fixture's `react`, `vite` and `.bin` entries are symlinks into that checkout and are not in `package.json`, so npm prunes them as extraneous. I confirmed this in a throwaway copy, then moved the links aside for the install and put them back. Your checkout is unchanged and `node_modules/knobs` is a symlink as the skill expects. Any later `npm install` in this folder will hit the same pruning.
+
+## Files
+- New: `src/controls.ts`, `src/Knobs.tsx`, `src/cardHover.ts` (hover maths shared by page and picture), `src/knobs/card.ts` (the picture), `knobs.values.json`, `package-lock.json`
+- Changed: `src/App.tsx`, `src/main.tsx`, `vite.config.ts`, `package.json`
+
+Say the word and I'll commit this on `proto-landing`.
+
+--- STDERR ---
+

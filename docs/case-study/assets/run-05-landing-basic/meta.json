@@ -1,0 +1,11 @@
+{
+  "caseId": "1-landing-basic",
+  "tier": 1,
+  "mode": "wire",
+  "fixture": "landing-react",
+  "knobsDir": "/Users/josh/Repos/knobs",
+  "skillPath": "/Users/josh/Repos/knobs/skills/knobs/SKILL.md",
+  "agent": "claude",
+  "createdAt": "2026-12-11T04:46:13.469Z",
+  "prompt": "Use the knobs skill to set up live controls for this landing page so I can tune the hero layout (split vs centered), headline and CTA copy, card hover feel (lift, scale, shadow), and accent color."
+}

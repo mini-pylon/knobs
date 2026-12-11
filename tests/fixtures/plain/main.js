@@ -27,6 +27,19 @@ const options = {
     scene: canvasVisual('A test picture', () => pen => { window.__frames++; window.__pen = { fg: pen.fg, dim: pen.dim }; }),
   },
 };
+if (params.has('layout')) options.layout = params.get('layout');
+if (params.has('theme')) options.theme = params.get('theme');
+if (params.has('anchor')) options.anchor = params.get('anchor');
+if (params.has('defaultOpen')) options.defaultOpen = params.get('defaultOpen') === '1';
+if (params.has('trigger')) options.trigger = params.get('trigger') === '1' ? true : params.get('trigger');
+if (params.has('shortcut')) options.shortcut = params.get('shortcut') === 'false' ? false : params.get('shortcut');
+if (params.has('persist')) options.persist = params.get('persist') === 'false' ? false : params.get('persist');
+if (params.has('urlSync')) options.urlSync = params.get('urlSync') === '1';
+if (params.has('initialTab')) options.initialTab = params.get('initialTab');
+if (params.has('font')) options.font = params.get('font');
+if (params.has('accent')) options.accent = params.get('accent');
+if (params.has('tabs')) options.tabs = JSON.parse(params.get('tabs'));
+if (params.has('presets')) options.presets = JSON.parse(params.get('presets'));
 if (params.has('stats')) options.stats = () => ({ renderer: 'test renderer', scene: 'test scene' });
 if (params.has('pages')) options.pages = [{ name: 'notes', label: 'my notes', about: 'a project page', mount(el) { el.textContent = 'page body'; return { update() { window.__pageUpdates = (window.__pageUpdates ?? 0) + 1; } }; } }];
 if (params.has('broken')) options.pages = [{ name: 'bad', mount() { throw new Error('mount failed'); } }];

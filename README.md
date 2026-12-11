@@ -39,8 +39,14 @@ npm install --save-dev github:mini-pylon/knobs#semver:^0.1.0
 4. Read values with `useControl('group.key')` in React, or `control` and
    `onControl` elsewhere.
 
-In the page, backtick opens the drawer, `save` writes `knobs.values.json`,
+In the page, backtick opens the panel, `save` writes `knobs.values.json`,
 and `~` opens the performance tab.
+
+`mountKnobs` also supports `layout` (`drawer`, `drawer-top`, `drawer-left`,
+`drawer-right`, `hud`), `theme` (`terminal`, `plank`, `plank-light`, `auto`),
+`trigger`, `defaultOpen`, `persist`, `urlSync`, `presets`, and optional
+built-in `tabs` (`changes`, `presets`, `settings`, `notes`, `debug`). See
+[`skills/knobs/options.md`](skills/knobs/options.md).
 
 ## Requirements
 

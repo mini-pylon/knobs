@@ -127,8 +127,46 @@ export interface Visual {
   destroy?(): void;
 }
 
+export type Layout = 'drawer' | 'drawer-bottom' | 'drawer-top' | 'drawer-left' | 'drawer-right' | 'hud';
+
+export type Theme = 'terminal' | 'plank' | 'plank-dark' | 'plank-light' | 'auto';
+
+export type Anchor = 'center' | 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
+
+export type Persist = 'local' | 'session' | false;
+
+export type Trigger = boolean | 'corner' | 'pill';
+
+export interface Preset {
+  about?: string;
+  values: Readonly<Record<string, Value>>;
+}
+
+export interface TabsConfig {
+  console?: boolean;
+  performance?: boolean;
+  changes?: boolean;
+  presets?: boolean;
+  settings?: boolean;
+  notes?: boolean;
+  debug?: boolean;
+}
+
 export interface MountOptions {
   name: string;
+  layout?: Layout;
+  theme?: Theme;
+  anchor?: Anchor;
+  defaultOpen?: boolean;
+  trigger?: Trigger;
+  shortcut?: string | false;
+  persist?: Persist;
+  urlSync?: boolean;
+  initialTab?: string;
+  font?: string;
+  accent?: string;
+  presets?: Readonly<Record<string, Preset>>;
+  tabs?: TabsConfig;
   commands?: Readonly<Record<string, Command>>;
   status?: () => string;
   onFocus?: (state: FocusState) => void;

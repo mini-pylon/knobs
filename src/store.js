@@ -1,3 +1,5 @@
+import { hint } from './near.js';
+
 const TYPES = new Set(['number', 'toggle', 'select', 'text', 'color']);
 
 // base is a valid file value, otherwise the default.
@@ -110,7 +112,7 @@ export function defineControls(groups, fileValues = {}) {
       }
       const path = `${name}.${key}`;
       if (byPath.has(path)) throw new Error(`knobs: duplicate control ${path}`);
-      if (!TYPES.has(raw.type)) throw new Error(`knobs: ${path} has unknown type ${raw.type}`);
+      if (!TYPES.has(raw.type)) throw new Error(`knobs: ${path} has unknown type ${raw.type}${hint(raw.type, TYPES)}`);
       if (raw.type === 'number') {
         const { min, max, step } = raw;
         if (![min, max, step].every(part => typeof part === 'number' && Number.isFinite(part))) {
@@ -123,7 +125,10 @@ export function defineControls(groups, fileValues = {}) {
         throw new Error(`knobs: ${path} needs options`);
       }
       const normalized = normalize({ ...raw, path, group: name }, raw.value);
-      if (!normalized.ok) throw new Error(`knobs: ${path} has an invalid default`);
+      if (!normalized.ok) {
+        const extra = raw.type === 'select' ? hint(raw.value, raw.options) : '';
+        throw new Error(`knobs: ${path} has an invalid default${extra}`);
+      }
       const control = Object.freeze({ ...raw, path, group: name, default: normalized.value });
       controls.push(control);
       byPath.set(path, control);
@@ -159,7 +164,7 @@ export function defineControls(groups, fileValues = {}) {
   let unsaved = null;
 
   function requirePath(path) {
-    if (!byPath.has(path)) throw new Error(`knobs: unknown control: ${path}`);
+    if (!byPath.has(path)) throw new Error(`knobs: unknown control: ${path}${hint(path, byPath.keys())}`);
   }
 
   function requireBrowser() {

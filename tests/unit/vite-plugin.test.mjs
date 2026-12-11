@@ -99,3 +99,16 @@ test('a sibling directory that only shares the knobs prefix is left to Vite', as
   assert.equal(plugin.handleHotUpdate({ file: `${repo}-other/src/a.js`, server }), undefined);
   assert.deepEqual(sent, []);
 });
+
+test('a custom valuesFile reloads on edits and refuses paths outside the project root', async t => {
+  const root = project(t);
+  const plugin = knobs({ controls: 'controls.js', valuesFile: 'proto/custom.values.json' });
+  await plugin.config({ root });
+  const { sent, server } = fakeServer();
+  assert.deepEqual(plugin.handleHotUpdate({ file: join(root, 'proto', 'custom.values.json'), server }), []);
+  assert.deepEqual(sent, [{ type: 'full-reload' }]);
+  assert.equal(plugin.handleHotUpdate({ file: join(root, 'knobs.values.json'), server }), undefined);
+
+  const escaped = knobs({ controls: 'controls.js', valuesFile: '../outside.json' });
+  await assert.rejects(() => escaped.config({ root }), /must stay inside the project root/);
+});

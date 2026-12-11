@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createSaveHandler, SAVE_ROUTE, VALUES_FILE } from './save-endpoint.js';
+import { createSaveHandler, resolveValuesFile, SAVE_ROUTE, VALUES_FILE } from './save-endpoint.js';
 
 const packageDir = realpathSync(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const reactStub = join(packageDir, 'src', 'react-stub.js');
@@ -55,14 +55,14 @@ function insideDir(file, dir) {
   }
 }
 
-export default function knobs({ controls, origins = [] } = {}) {
+export default function knobs({ controls, origins = [], valuesFile = VALUES_FILE } = {}) {
   if (typeof controls !== 'string' || controls === '') {
     throw new Error('knobs: the Vite plugin needs the controls file path');
   }
 
   let root;
   let controlsFile;
-  let valuesFile;
+  let valuesPath;
   let resolvedConfig;
 
   return {
@@ -71,7 +71,7 @@ export default function knobs({ controls, origins = [] } = {}) {
     async config(userConfig = {}) {
       root = resolve(userConfig.root || process.cwd());
       controlsFile = resolve(root, controls);
-      valuesFile = join(root, VALUES_FILE);
+      valuesPath = resolveValuesFile(root, valuesFile);
       const vite = await projectVite(root);
       return {
         server: { fs: { allow: [vite.searchForWorkspaceRoot(root), packageDir] } },
@@ -90,13 +90,14 @@ export default function knobs({ controls, origins = [] } = {}) {
       server.middlewares.use(SAVE_ROUTE, createSaveHandler({
         root: projectRoot,
         origins,
+        valuesFile,
         loadStore: () => loadStore(projectRoot, controlsPath),
       }));
     },
     // hotUpdate runs once per environment and would reload the page twice.
     handleHotUpdate({ file, server }) {
       const watched = sameFile(file, controlsFile)
-        || sameFile(file, valuesFile)
+        || sameFile(file, valuesPath)
         || insideDir(file, packageDir);
       if (!watched) return undefined;
       server.ws.send({ type: 'full-reload' });

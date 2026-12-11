@@ -1,10 +1,23 @@
 import { randomBytes } from 'node:crypto';
 import { rename, unlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { relative, resolve } from 'node:path';
 import { normalize } from './store.js';
 
 export const SAVE_ROUTE = '/__knobs/save';
 export const VALUES_FILE = 'knobs.values.json';
+
+export function resolveValuesFile(root, valuesFile = VALUES_FILE) {
+  if (typeof valuesFile !== 'string' || valuesFile.trim() === '') {
+    throw new Error('knobs: valuesFile must be a non-empty path');
+  }
+  const base = resolve(root);
+  const target = resolve(base, valuesFile);
+  const rel = relative(base, target);
+  if (rel === '' || rel.startsWith('..') || rel.includes(`..${process.platform === 'win32' ? '\\' : '/'}`)) {
+    throw new Error(`knobs: valuesFile must stay inside the project root: ${valuesFile}`);
+  }
+  return target;
+}
 
 // One chain per handler, for this handler's file only. Overlapping saves then
 // run one at a time and the later arrival replaces the whole file.
@@ -113,8 +126,8 @@ async function writeAtomic(file, text) {
   }
 }
 
-export function createSaveHandler({ root, loadStore, origins = [], limit = 1000000 }) {
-  const file = join(root, VALUES_FILE);
+export function createSaveHandler({ root, loadStore, origins = [], limit = 1000000, valuesFile = VALUES_FILE }) {
+  const file = resolveValuesFile(root, valuesFile);
   const enqueue = writeQueue();
 
   return (req, res) => {

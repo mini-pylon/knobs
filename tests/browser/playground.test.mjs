@@ -172,7 +172,7 @@ test('a width preset resizes the stage frame', async () => {
 test('reroll moves a random scenario to another seed', async () => {
   const { page } = await shell('s=random:3');
   try {
-    await page.locator('.bar button', { hasText: 'reroll' }).click();
+    await page.locator('.stage-controls button', { hasText: 'reroll' }).click();
     await page.waitForURL(url => new URLSearchParams(url.search).get('s') !== 'random:3');
     await page.frameLocator('iframe.stage').locator('body[data-ready]').waitFor();
     assert.match(new URLSearchParams(new URL(page.url()).search).get('s'), /^random:\d+$/);
@@ -189,7 +189,7 @@ test('the shell hides the schema editor unless editor=1, and keeps reroll and it
     assert.equal(left, 0);
     const values = await page.locator('select.scenario option').evaluateAll(options => options.map(o => o.value));
     assert.ok(!values.includes('json'), values.join(' '));
-    assert.equal(await page.locator('.bar button', { hasText: 'reroll' }).isVisible(), true);
+    assert.equal(await page.locator('.stage-controls button', { hasText: 'reroll' }).isVisible(), true);
   } finally { await page.context().close(); }
 
   const refused = await newPage(browser, { viewport: { width: 1600, height: 1000 } });

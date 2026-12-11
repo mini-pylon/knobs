@@ -31,11 +31,12 @@ const nav = document.querySelector('.sets');
 for (const name of Object.keys(sets)) {
   const link = document.createElement('a');
   const next = new URLSearchParams(location.search);
+  next.delete('ids');
   next.set('set', name);
   link.href = `?${next}`;
   link.textContent = name;
-  link.className = name === set ? 'on' : '';
-  nav.append(link, ' ');
+  link.className = !params.get('ids') && name === set ? 'on' : '';
+  nav.append(link);
 }
 const tabInput = document.querySelector('.tab');
 tabInput.value = params.get('tab') ?? '';
@@ -44,10 +45,153 @@ tabInput.addEventListener('change', () => {
   if (tabInput.value) next.set('tab', tabInput.value); else next.delete('tab');
   location.search = next.toString();
 });
+let activeLayout = params.get('layout') ?? 'drawer';
+let activeTheme = params.get('theme') ?? 'terminal';
+let activeBg = params.get('bg') ?? '';
 
-const width = Number(params.get('w') ?? 640);
-const height = Number(params.get('h') ?? 420);
+function syncNavLinks() {
+  const cur = new URLSearchParams(location.search);
+  for (const link of nav.querySelectorAll('a')) {
+    const next = new URLSearchParams(cur);
+    next.delete('ids');
+    next.set('set', link.textContent);
+    link.href = `?${next}`;
+  }
+  const shellQuery = new URLSearchParams();
+  for (const key of ['layout', 'theme', 'bg', 'tabs', 'trigger']) if (cur.get(key)) shellQuery.set(key, cur.get(key));
+  document.querySelector('.shell-link').href = shellQuery.toString() ? `./?${shellQuery}` : './';
+  for (const link of document.querySelectorAll('.cell figcaption a')) {
+    const url = new URL(link.href);
+    for (const key of ['layout', 'theme', 'bg', 'tabs', 'trigger']) {
+      if (cur.get(key)) url.searchParams.set(key, cur.get(key));
+      else url.searchParams.delete(key);
+    }
+    link.href = `./?${url.searchParams}`;
+  }
+}
+
+function updateGridQuery(key, value, fallback) {
+  const next = new URLSearchParams(location.search);
+  if (value && value !== fallback) next.set(key, value);
+  else next.delete(key);
+  history.replaceState(null, '', next.toString() ? `?${next}` : location.pathname);
+  syncNavLinks();
+}
+
+function syncGridButtons() {
+  for (const b of document.querySelectorAll('.layouts button[data-layout]')) b.classList.toggle('on', b.dataset.layout === activeLayout);
+  for (const b of document.querySelectorAll('.themes button[data-theme]')) b.classList.toggle('on', b.dataset.theme === activeTheme);
+  for (const b of document.querySelectorAll('.bgs button[data-bg]')) b.classList.toggle('on', b.dataset.bg === activeBg);
+}
+syncGridButtons();
+syncNavLinks();
+
+for (const b of document.querySelectorAll('.layouts button[data-layout]')) {
+  b.addEventListener('click', () => {
+    activeLayout = b.dataset.layout;
+    syncGridButtons();
+    updateGridQuery('layout', activeLayout, 'drawer');
+    const nextH = (activeLayout === 'hud' || activeLayout === 'drawer-left' || activeLayout === 'drawer-right') ? 548 : 420;
+    for (const frame of document.querySelectorAll('.cell:not(.source):not(.shot) iframe')) {
+      if (!params.has('h')) frame.height = String(nextH);
+      frame.contentWindow?.__stage?.reconfigure?.({ layout: activeLayout });
+    }
+  });
+}
+for (const b of document.querySelectorAll('.themes button[data-theme]')) {
+  b.addEventListener('click', () => {
+    activeTheme = b.dataset.theme;
+    syncGridButtons();
+    updateGridQuery('theme', activeTheme, 'terminal');
+    for (const frame of document.querySelectorAll('.cell:not(.source):not(.shot) iframe')) {
+      frame.contentWindow?.__stage?.reconfigure?.({ theme: activeTheme });
+    }
+  });
+}
+for (const b of document.querySelectorAll('.bgs button[data-bg]')) {
+  b.addEventListener('click', () => {
+    activeBg = b.dataset.bg;
+    syncGridButtons();
+    updateGridQuery('bg', activeBg, '');
+    for (const frame of document.querySelectorAll('.cell:not(.source):not(.shot) iframe')) {
+      const body = frame.contentDocument?.body;
+      if (!body) continue;
+      if (activeBg) body.dataset.bg = activeBg;
+      else delete body.dataset.bg;
+    }
+  });
+}
+
+const gridWrap = document.querySelector('.grid-wrap');
 const cells = document.querySelector('.cells');
+let scrollTimer = 0;
+function markScrolling() {
+  gridWrap.classList.add('scrolling');
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => gridWrap.classList.remove('scrolling'), 140);
+}
+gridWrap.addEventListener('scroll', markScrolling, { passive: true });
+
+// Keep wheel/trackpad scrolling in the main grid scroll area instead of
+// letting hovered stage iframes or their scrollable panels swallow it.
+function keepScrollInGrid(frame) {
+  const bind = () => {
+    try {
+      const win = frame.contentWindow;
+      if (!win || win.__gridWheelBound) return;
+      win.__gridWheelBound = true;
+      win.addEventListener('wheel', event => {
+        event.preventDefault();
+        const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? gridWrap.clientHeight : 1;
+        gridWrap.scrollBy(event.deltaX * scale, event.deltaY * scale);
+        markScrolling();
+      }, { passive: false, capture: true });
+    } catch { /* ignore cross-origin or detached frame */ }
+  };
+  frame.addEventListener('load', bind);
+  bind();
+}
+const fixedSize = params.has('w') && !params.has('cols');
+const validCols = new Set(['1', '2', '3']);
+const initialCols = validCols.has(params.get('cols')) ? params.get('cols') : (fixedSize ? '' : '2');
+const width = Number(params.get('w') ?? 640);
+const layoutParam = params.get('layout') ?? 'drawer';
+const defaultHeight = (layoutParam === 'hud' || layoutParam === 'drawer-left' || layoutParam === 'drawer-right') ? 548 : 420;
+const height = Number(params.get('h') ?? defaultHeight);
+
+function applyCols(value) {
+  const useCols = validCols.has(value);
+  cells.classList.toggle('fixed', !useCols);
+  if (useCols) cells.style.setProperty('--cols', value);
+  else cells.style.removeProperty('--cols');
+  for (const b of document.querySelectorAll('.cols button[data-cols]')) {
+    b.classList.toggle('on', useCols && b.dataset.cols === value);
+  }
+}
+applyCols(initialCols);
+
+function syncSetLinks() {
+  const cur = new URLSearchParams(location.search);
+  for (const link of nav.querySelectorAll('a')) {
+    const next = new URLSearchParams(cur);
+    next.delete('ids');
+    next.set('set', link.textContent);
+    link.href = `?${next}`;
+  }
+}
+
+for (const b of document.querySelectorAll('.cols button[data-cols]')) {
+  b.addEventListener('click', () => {
+    const val = b.dataset.cols;
+    applyCols(val);
+    const next = new URLSearchParams(location.search);
+    next.delete('w');
+    if (val === '2') next.delete('cols');
+    else next.set('cols', val);
+    history.replaceState(null, '', next.toString() ? `?${next}` : location.pathname);
+    syncSetLinks();
+  });
+}
 
 // A stage cell. options.tab, the row it is added to, the size and the class
 // are for a capture row's knobs cell; every other set calls it with the id.
@@ -56,13 +200,14 @@ function cell(id, options = {}) {
   const query = new URLSearchParams({ s: id });
   if (tab) query.set('tab', tab);
   else if (params.get('tab')) query.set('tab', params.get('tab'));
-  if (params.get('g')) query.set('g', params.get('g'));
+  for (const key of ['g', 'layout', 'theme', 'bg', 'tabs', 'trigger', 'anchor']) if (params.get(key)) query.set(key, params.get(key));
   const figure = document.createElement('figure');
   figure.className = className;
   const frame = document.createElement('iframe');
-  frame.width = String(cellWidth);
+  if (fixedSize) frame.width = String(cellWidth);
   frame.height = String(cellHeight);
   frame.title = id;
+  keepScrollInGrid(frame);
   frame.src = `./stage.html?${query}`;
   const caption = document.createElement('figcaption');
   const label = document.createElement('span');
@@ -104,7 +249,7 @@ function cell(id, options = {}) {
 function shotFigure(record, tab, cellWidth) {
   const figure = document.createElement('figure');
   figure.className = 'cell shot';
-  figure.style.width = `${cellWidth}px`;
+  if (fixedSize) figure.style.width = `${cellWidth}px`;
   const shot = (record.shots ?? []).find(item => item.tab === tab && item.url);
   if (shot) {
     const img = document.createElement('img');
@@ -128,7 +273,8 @@ function sourceFigure(name, tab, cellWidth, cellHeight) {
   figure.className = 'cell source';
   const frame = document.createElement('iframe');
   frame.title = `source:${name}:${tab}`;
-  frame.width = String(cellWidth);
+  keepScrollInGrid(frame);
+  if (fixedSize) frame.width = String(cellWidth);
   frame.height = String(cellHeight);
   const caption = document.createElement('figcaption');
   caption.append('source');

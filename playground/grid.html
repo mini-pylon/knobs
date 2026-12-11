@@ -6,28 +6,81 @@
   <title>knobs grid</title>
   <link rel="stylesheet" href="./shell.css">
   <style>
-    html, body { height: auto; }
-    .cells { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; }
-    .cell { margin: 0; display: flex; flex-direction: column; gap: 6px; }
-    .cell iframe { border: 0; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+    .panes { grid-template-columns: 1fr minmax(300px, 26%); }
+    .grid-wrap { overflow: auto; background: #080a0d; }
+    .cells { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 16px; padding: 16px; align-content: flex-start; }
+    .cells.fixed { display: flex; flex-wrap: wrap; }
+    .cell { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .cell iframe { display: block; width: 100%; border: 0; background: #080a0d; box-shadow: 0 0 0 1px var(--line); }
+    .grid-wrap.scrolling .cell iframe { pointer-events: none; }
+    .cells.fixed .cell iframe { width: auto; }
     .cell figcaption { color: var(--dim); display: flex; gap: 10px; }
     .cell figcaption a { margin-left: auto; }
     .cell.failed iframe { box-shadow: 0 0 0 2px var(--err); }
     .cell.failed .why { color: var(--err); }
-    .capture-row { display: flex; flex-wrap: wrap; gap: 16px; width: 100%; align-items: flex-start; }
-    .capture-row h2 { flex: 1 0 100%; margin: 0; font: 600 14px/1.4 ui-monospace, monospace; }
+    .capture-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .cells.fixed .capture-row { display: flex; flex-wrap: wrap; width: 100%; }
+    .capture-row h2 { grid-column: 1 / -1; flex: 1 0 100%; margin: 0; font: 400 14px/1.4 var(--mono); font-variation-settings: "MONO" 100, "wght" 400; letter-spacing: 0; }
     .capture-row .shot img { display: block; width: 100%; max-width: 100%; height: auto; background: #fff; box-shadow: 0 0 0 1px var(--line); }
-    .bar a.on { color: var(--text); text-decoration: none; }
+    .sets a { text-decoration: none; border: 1px solid var(--line); border-radius: 4px; padding: 2px 10px; color: var(--accent); }
+    .sets a:hover, .sets a.on { border-color: var(--accent); }
+    .sets a.on { background: #e8c54714; }
+    .stage-controls input.tab { width: 100%; padding: 5px 8px; }
+    @media (max-width: 900px) {
+      .panes { grid-template-columns: 1fr; height: auto; }
+    }
   </style>
 </head>
 <body>
-  <header class="bar">
-    <strong>knobs grid</strong>
-    <nav class="sets"></nav>
-    <label>tab <input class="tab" placeholder="first group"></label>
-    <a class="shell-link" href="./">playground</a>
-  </header>
-  <main class="cells"></main>
+  <main class="panes">
+    <section class="grid-wrap" aria-label="Grid">
+      <div class="cells"></div>
+    </section>
+    <section class="views" aria-label="Grid controls">
+      <nav class="mode-nav" aria-label="Workbench view">
+        <a class="shell-link" href="./">stage</a>
+        <span class="on" aria-current="page">grid</span>
+      </nav>
+      <div class="view on stage-controls">
+        <h3>set</h3>
+        <nav class="sets btn-group"></nav>
+
+        <h3>columns</h3>
+        <div class="btn-group cols">
+          <button type="button" data-cols="1">1 col</button>
+          <button type="button" data-cols="2">2 col</button>
+          <button type="button" data-cols="3">3 col</button>
+        </div>
+
+        <h3>layout</h3>
+        <div class="btn-group layouts">
+          <button type="button" data-layout="drawer">bottom</button>
+          <button type="button" data-layout="drawer-top">top</button>
+          <button type="button" data-layout="drawer-left">left</button>
+          <button type="button" data-layout="drawer-right">right</button>
+          <button type="button" data-layout="hud">hud</button>
+        </div>
+
+        <h3>theme</h3>
+        <div class="btn-group themes">
+          <button type="button" data-theme="terminal">terminal</button>
+          <button type="button" data-theme="plank">plank</button>
+          <button type="button" data-theme="plank-light">plank-light</button>
+          <button type="button" data-theme="auto">auto</button>
+        </div>
+
+        <h3>backdrop</h3>
+        <div class="btn-group bgs">
+          <button type="button" data-bg="">stripes</button>
+          <button type="button" data-bg="dark">dark</button>
+          <button type="button" data-bg="light">light</button>
+        </div>
+
+        <h3>tab</h3>
+        <input class="tab" placeholder="first group" aria-label="Tab">
+      </div>
+    </section>
+  </main>
   <script type="module" src="./grid.js"></script>
 </body>
 </html>

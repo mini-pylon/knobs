@@ -34,6 +34,7 @@ $('.seed').value = String(seed);
 $('.count').value = params.get('g') ?? '';
 for (const field of document.querySelectorAll('.seed-field')) field.hidden = kind !== 'random';
 $('.reroll').hidden = kind !== 'random';
+$('.ctrl-random').hidden = kind !== 'random';
 
 function go(changes) {
   const next = new URLSearchParams(location.search);
@@ -49,6 +50,91 @@ $('.seed').addEventListener('change', () => go({ s: `random:${$('.seed').value |
 $('.count').addEventListener('change', () => go({ g: $('.count').value }));
 $('.reroll').addEventListener('click', () => go({ s: `random:${1 + Math.floor(Math.random() * 1e6)}` }));
 
+// --- layout, theme, tabs, trigger & backdrop pickers -----------------------
+let currentLayout = params.get('layout') ?? 'drawer';
+let currentTheme = params.get('theme') ?? 'terminal';
+let currentTrigger = params.get('trigger') ?? '';
+const currentTabs = new Set((params.get('tabs') ?? '').split(',').filter(Boolean));
+
+function updateQuery(changes) {
+  const next = new URLSearchParams(location.search);
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === '' || value == null) next.delete(key);
+    else next.set(key, value);
+  }
+  const qs = next.toString();
+  history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+  syncGridLink();
+}
+
+function applyStageConfig(patch, queryChanges) {
+  updateQuery(queryChanges);
+  if (side === 'knobs' && stage()?.reconfigure) {
+    stage().reconfigure(patch);
+    render();
+  } else {
+    go(queryChanges);
+  }
+}
+
+function syncOptionButtons() {
+  for (const b of document.querySelectorAll('.layouts button[data-layout]')) {
+    b.classList.toggle('on', b.dataset.layout === currentLayout);
+  }
+  for (const b of document.querySelectorAll('.themes button[data-theme]')) {
+    b.classList.toggle('on', b.dataset.theme === currentTheme);
+  }
+  for (const b of document.querySelectorAll('.extra-tabs button[data-tab-opt]')) {
+    b.classList.toggle('on', currentTabs.has(b.dataset.tabOpt));
+  }
+  for (const b of document.querySelectorAll('.triggers button[data-trigger]')) {
+    b.classList.toggle('on', b.dataset.trigger === currentTrigger);
+  }
+}
+syncOptionButtons();
+
+for (const b of document.querySelectorAll('.layouts button[data-layout]')) {
+  b.addEventListener('click', () => {
+    currentLayout = b.dataset.layout;
+    syncOptionButtons();
+    applyStageConfig({ layout: currentLayout }, { layout: currentLayout === 'drawer' ? '' : currentLayout });
+  });
+}
+for (const b of document.querySelectorAll('.themes button[data-theme]')) {
+  b.addEventListener('click', () => {
+    currentTheme = b.dataset.theme;
+    syncOptionButtons();
+    applyStageConfig({ theme: currentTheme }, { theme: currentTheme === 'terminal' ? '' : currentTheme });
+  });
+}
+for (const b of document.querySelectorAll('.extra-tabs button[data-tab-opt]')) {
+  b.addEventListener('click', () => {
+    const name = b.dataset.tabOpt;
+    if (currentTabs.has(name)) currentTabs.delete(name); else currentTabs.add(name);
+    syncOptionButtons();
+    const list = [...currentTabs];
+    applyStageConfig({ tabs: list }, { tabs: list.join(',') });
+  });
+}
+for (const b of document.querySelectorAll('.triggers button[data-trigger]')) {
+  b.addEventListener('click', () => {
+    currentTrigger = b.dataset.trigger;
+    syncOptionButtons();
+    applyStageConfig({ trigger: currentTrigger }, { trigger: currentTrigger });
+  });
+}
+
+function syncGridLink() {
+  const next = new URLSearchParams();
+  for (const key of ['layout', 'theme', 'bg', 'tabs', 'trigger']) {
+    const val = new URLSearchParams(location.search).get(key);
+    if (val) next.set(key, val);
+  }
+  const qs = next.toString();
+  $('.grid-link').href = qs ? `./grid.html?${qs}` : './grid.html';
+}
+syncGridLink();
+
 // --- stage -----------------------------------------------------------------
 // side=source only for a capture that has a snapshot. Resolved before the
 // frame is pointed anywhere, so the seed is written before the page starts.
@@ -57,7 +143,7 @@ let resolved = null;
 
 function frameKnobs() {
   const stageQuery = new URLSearchParams({ s: scenario });
-  for (const key of ['g', 'tab', 'set']) if (params.get(key)) stageQuery.set(key, params.get(key));
+  for (const key of ['g', 'tab', 'set', 'layout', 'theme', 'bg', 'tabs', 'trigger', 'anchor']) if (params.get(key)) stageQuery.set(key, params.get(key));
   frame.src = `./stage.html?${stageQuery}`;
   // The deadline starts here, not on the frame's load event: a module that
   // never finishes evaluating holds that event off.
@@ -96,15 +182,34 @@ function chosenTab(capture) {
 function setWidth(w) {
   frame.style.width = w ? `${w}px` : '';
   frame.classList.toggle('sized', Boolean(w));
-  for (const b of document.querySelectorAll('.widths button')) b.classList.toggle('on', b.dataset.w === (w ?? ''));
+  for (const b of document.querySelectorAll('.widths button[data-w]')) b.classList.toggle('on', b.dataset.w === (w ?? ''));
 }
 setWidth(params.get('w') ?? '');
-for (const b of document.querySelectorAll('.widths button')) {
+for (const b of document.querySelectorAll('.widths button[data-w]')) {
   b.addEventListener('click', () => {
     setWidth(b.dataset.w);
     const next = new URLSearchParams(location.search);
     if (b.dataset.w) next.set('w', b.dataset.w); else next.delete('w');
     history.replaceState(null, '', `?${next}`);
+  });
+}
+
+function setBg(bg) {
+  for (const b of document.querySelectorAll('.bgs button[data-bg]')) b.classList.toggle('on', b.dataset.bg === (bg ?? ''));
+  const doc = frame.contentDocument;
+  if (doc?.body) {
+    if (bg) doc.body.dataset.bg = bg;
+    else delete doc.body.dataset.bg;
+  }
+}
+setBg(params.get('bg') ?? '');
+for (const b of document.querySelectorAll('.bgs button[data-bg]')) {
+  b.addEventListener('click', () => {
+    setBg(b.dataset.bg);
+    const next = new URLSearchParams(location.search);
+    if (b.dataset.bg) next.set('bg', b.dataset.bg); else next.delete('bg');
+    history.replaceState(null, '', `?${next}`);
+    syncGridLink();
   });
 }
 
@@ -167,8 +272,9 @@ const el = (tag, cls, text) => {
 const views = Object.fromEntries([...document.querySelectorAll('.view')].map(v => [v.dataset.view, v]));
 const isCapture = scenario.startsWith('capture:');
 $('.view-tabs button[data-for=capture]').hidden = !isCapture;
-let current = params.get('view') ?? 'schema';
-if (current === 'capture' && !isCapture) current = 'schema';
+let current = params.get('view') ?? 'setup';
+if (current === 'capture' && !isCapture) current = 'setup';
+if (!views[current]) current = 'setup';
 function showView(name) {
   current = name;
   for (const [key, node] of Object.entries(views)) node.classList.toggle('on', key === name);
@@ -358,6 +464,7 @@ function renderCapture(s) {
 const renderers = { schema: renderSchema, state: renderState, events: renderEvents, commands: renderCommands, capture: renderCapture };
 let lastKey = '';
 function render() {
+  if (current === 'setup') return;
   if (side === 'source') {
     if (!resolved?.capture) return;
     // The capture's data does not change while the shell is open: once per view.
@@ -379,6 +486,7 @@ function render() {
 }
 
 frame.addEventListener('load', () => {
+  if (side === 'knobs') setBg(new URLSearchParams(location.search).get('bg') ?? '');
   if (side === 'source') {
     const capture = resolved?.capture;
     if (!capture) return;

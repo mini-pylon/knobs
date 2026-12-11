@@ -7,14 +7,6 @@
   <link rel="stylesheet" href="./shell.css">
 </head>
 <body>
-  <header class="bar">
-    <strong>knobs playground</strong>
-    <label>scenario <select class="scenario"></select></label>
-    <label class="seed-field">seed <input class="seed" type="number" min="1" step="1"></label>
-    <label class="seed-field">groups <input class="count" type="number" min="1" max="12" step="1" placeholder="any"></label>
-    <button type="button" class="reroll">reroll</button>
-    <a class="grid-link" href="./grid.html">grid</a>
-  </header>
   <main class="panes">
     <!-- The schema editor is hidden for now; ?editor=1 shows it (shell.js). -->
     <section class="source" aria-label="Source" hidden>
@@ -38,23 +30,80 @@
       </details>
     </section>
     <section class="stage-wrap" aria-label="Stage">
-      <div class="pane-head widths">
-        <span>width</span>
-        <button type="button" data-w="390">390</button>
-        <button type="button" data-w="768">768</button>
-        <button type="button" data-w="1280">1280</button>
-        <button type="button" data-w="">fill</button>
-      </div>
       <pre class="error" hidden></pre>
       <div class="frame-box"><iframe class="stage" title="Stage"></iframe></div>
     </section>
     <section class="views" aria-label="System views">
+      <nav class="mode-nav" aria-label="Workbench view">
+        <span class="on" aria-current="page">stage</span>
+        <a class="grid-link" href="./grid.html">grid</a>
+      </nav>
       <div class="pane-head view-tabs">
+        <button type="button" data-for="setup">setup</button>
         <button type="button" data-for="schema">schema</button>
         <button type="button" data-for="state">state</button>
         <button type="button" data-for="events">events</button>
         <button type="button" data-for="commands">commands</button>
         <button type="button" data-for="capture" hidden>capture</button>
+      </div>
+      <div class="view stage-controls" data-view="setup">
+        <h3>scenario</h3>
+        <div class="ctrl-stack">
+          <select class="scenario" aria-label="Scenario"></select>
+          <div class="ctrl-random">
+            <label class="seed-field">seed <input class="seed" type="number" min="1" step="1"></label>
+            <label class="seed-field">groups <input class="count" type="number" min="1" max="12" step="1" placeholder="any"></label>
+            <button type="button" class="reroll">reroll</button>
+          </div>
+        </div>
+
+        <h3>layout</h3>
+        <div class="btn-group layouts">
+          <button type="button" data-layout="drawer">bottom</button>
+          <button type="button" data-layout="drawer-top">top</button>
+          <button type="button" data-layout="drawer-left">left</button>
+          <button type="button" data-layout="drawer-right">right</button>
+          <button type="button" data-layout="hud">hud</button>
+        </div>
+
+        <h3>theme</h3>
+        <div class="btn-group themes">
+          <button type="button" data-theme="terminal">terminal</button>
+          <button type="button" data-theme="plank">plank</button>
+          <button type="button" data-theme="plank-light">plank-light</button>
+          <button type="button" data-theme="auto">auto</button>
+        </div>
+
+        <h3>tabs</h3>
+        <div class="btn-group extra-tabs">
+          <button type="button" data-tab-opt="changes">changes</button>
+          <button type="button" data-tab-opt="presets">presets</button>
+          <button type="button" data-tab-opt="notes">notes</button>
+          <button type="button" data-tab-opt="debug">debug</button>
+          <button type="button" data-tab-opt="settings">settings</button>
+        </div>
+
+        <h3>trigger</h3>
+        <div class="btn-group triggers">
+          <button type="button" data-trigger="">off</button>
+          <button type="button" data-trigger="pill">pill</button>
+          <button type="button" data-trigger="corner">corner</button>
+        </div>
+
+        <h3>width</h3>
+        <div class="btn-group widths">
+          <button type="button" data-w="390">390</button>
+          <button type="button" data-w="768">768</button>
+          <button type="button" data-w="1280">1280</button>
+          <button type="button" data-w="">fill</button>
+        </div>
+
+        <h3>backdrop</h3>
+        <div class="btn-group bgs">
+          <button type="button" data-bg="">stripes</button>
+          <button type="button" data-bg="dark">dark</button>
+          <button type="button" data-bg="light">light</button>
+        </div>
       </div>
       <div class="view" data-view="schema"></div>
       <div class="view" data-view="state"></div>

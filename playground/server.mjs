@@ -12,7 +12,7 @@
 //
 // allowedHosts names the hostnames a proxy in front may use (Vite refuses
 // any other than localhost); serve.mjs takes them as --allow-host.
-import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { aliases, repo, serve } from '../tests/browser/lib/harness.mjs';
 import * as wingsVdb from './adapters/wings-vdb.mjs';
@@ -110,6 +110,26 @@ function draftPlugin(drafts) {
   };
 }
 
+// Optional local font (gitignored): inject preload + @font-face only when present on disk.
+const LOCAL_FONT = 'ABCArealSuperfamilyVariable.ttf';
+function localFontPlugin() {
+  const fontPath = join(repo, 'playground', 'public', LOCAL_FONT);
+  return {
+    name: 'knobs-playground-local-font',
+    transformIndexHtml() {
+      if (!existsSync(fontPath)) return [];
+      return [
+        { tag: 'link', attrs: { rel: 'preload', href: `/${LOCAL_FONT}`, as: 'font', type: 'font/ttf', crossorigin: '' }, injectTo: 'head' },
+        {
+          tag: 'style',
+          children: `@font-face { font-family: "ABC Areal"; src: url("/${LOCAL_FONT}") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }`,
+          injectTo: 'head',
+        },
+      ];
+    },
+  };
+}
+
 export async function servePlayground({ host = '127.0.0.1', port = 0, drafts, captures, fonts, logLevel = 'info', allowedHosts = [] } = {}) {
   const draftsResolved = resolve(drafts ?? process.env.KNOBS_DRAFTS ?? join(repo, 'playground', 'drafts'));
   const capturesResolved = resolve(captures ?? process.env.KNOBS_CAPTURES ?? join(repo, 'playground', 'captures'));
@@ -125,6 +145,7 @@ export async function servePlayground({ host = '127.0.0.1', port = 0, drafts, ca
     logLevel,
     // A capture written after the server started reaches the scenario list too.
     plugins: [
+      localFontPlugin(),
       draftPlugin(draftsDir),
       { name: 'knobs-playground-captures', configureServer: server => { server.watcher.add(capturesDir); } },
       fixtures,

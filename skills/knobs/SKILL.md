@@ -41,10 +41,12 @@ use it in place of the plain steps below.
 
    For each group, name a picture: the closest exemplar in the index at
    the end, or "none" where a picture adds nothing (copy text, a lone
-   toggle). Suggest an extension where the project fits one: `presets`
-   when the user talks about distinct looks, and `renders-tab` when a
-   change is costly to see. The user trims pictures and extensions with
-   the controls.
+   toggle). Suggest setup options from `options.md` where they fit: a
+   `layout` (`drawer`, `drawer-top`, `drawer-left`, `drawer-right`, `hud`),
+   `theme` (`terminal`, `plank`, `plank-light`, `auto`), `trigger`,
+   built-in `presets`, optional `tabs` (`changes`, `notes`, `settings`,
+   `debug`), or the `renders-tab` extension when changes are costly. The
+   user trims options, pictures and extensions with the controls.
 
    Give each control its `group.key`, type, default and the file that will
    read it. Then stop for the user to trim the list or say go.
@@ -57,11 +59,12 @@ use it in place of the plain steps below.
    `knobs.values.json` at the project root as `{}`.
 5. **Plugin.** Add `knobs({ controls: '<controls path>' })` from
    `knobs/vite` to the Vite config's plugins. Behind a proxy that rewrites
-   `Host`, add `origins: ['<public origin>']`.
+   `Host`, add `origins: ['<public origin>']`; set `valuesFile` for a
+   custom path inside the project root.
 6. **Mount.** From a client-only component, as `templates/Knobs.tsx`,
-   rendered once near the root, with the project's name as `name`. Without
-   React, call `mountKnobs` after load. Never at module top level: it
-   throws where there is no `window`.
+   rendered once near the root, with the project's name as `name` and any
+   kept options from `options.md`. Without React, call `mountKnobs` after
+   load. Never at module top level: it throws where there is no `window`.
 7. **Reads.** Replace each value with a read imported from the controls
    file: `useControl('group.key')` inside a React render, `control` or
    `onControl` elsewhere.
@@ -81,10 +84,11 @@ When the user says the prototype is done:
 11. **Commit.** Ask whether to commit the prototype branch, naming what the
     commit would hold. On a yes, commit it. Stop until it is committed.
 12. **Decisions note.** Fill `templates/decisions.md`: each changed
-    control, its default, the user's choice and the file that reads it,
-    naming the commit from step 11. Write it to `docs/knobs-<prototype
-    branch>.md`, unless the project keeps such notes somewhere of its own.
-    Ask before committing it, as its own commit.
+    control, its default, the user's choice, any rationale from the `notes`
+    tab and the file that reads it, naming the commit from step 11. Write
+    it to `docs/knobs-<prototype branch>.md`, unless the project keeps such
+    notes somewhere of its own. Ask before committing it, as its own
+    commit.
 13. **Share.** Offer to share each checked picture the user liked,
     following `share.md`.
 14. **Leave** the prototype branch as the reference. Production gets the

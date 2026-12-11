@@ -92,12 +92,24 @@ function step(text, n) {
   return m ? m[1].replace(/\s+/g, ' ').trim() : null;
 }
 
-test('SKILL.md is at most 1,000 words and names pictures.md and share.md, which exist', () => {
+test('SKILL.md is at most 1,000 words and names options.md, pictures.md and share.md, which exist', () => {
   const text = readFileSync(skillPath, 'utf8');
   assert.ok(words(text) <= 1000, `SKILL.md has ${words(text)} words`);
-  for (const f of ['pictures.md', 'share.md']) {
+  for (const f of ['options.md', 'pictures.md', 'share.md']) {
     assert.ok(text.includes(f), `SKILL.md names ${f}`);
     assert.ok(existsSync(join(dir, f)), `${f} exists`);
+  }
+});
+
+test('options.md documents every layout, theme, built-in tab and setup option', () => {
+  const options = readFileSync(join(dir, 'options.md'), 'utf8');
+  for (const token of [
+    'drawer-top', 'drawer-left', 'drawer-right', 'hud', 'anchor',
+    'terminal', 'plank', 'plank-light', 'auto',
+    'defaultOpen', 'trigger', 'shortcut', 'persist', 'urlSync', 'initialTab', 'presets', 'valuesFile',
+    'changes', 'settings', 'notes', 'debug',
+  ]) {
+    assert.ok(options.includes(token), `options.md documents ${token}`);
   }
 });
 

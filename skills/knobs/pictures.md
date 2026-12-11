@@ -32,15 +32,20 @@ For each picture or extension the user kept:
    Keep every command and page name distinct across the project and its
    extensions, and off the built-in commands (`help`, `ls`, `get`, `set`,
    `reset`, `save`, `download`, `load`, `export`, `import`, `on`, `clear`,
-   `close`) and views (`console`, `params`, `performance`). A built-in
-   command runs instead of an extension's, and a later page with a name
-   already used replaces the earlier one's pane. Rename on a clash.
+   `close`, plus `preset` when built-in `presets` is configured) and views
+   (`console`, `params`, `performance`, plus optional `changes`, `presets`,
+   `notes`, `debug`, `settings`). A built-in command runs instead of an
+   extension's, and a later page with a name already used replaces the
+   earlier one's pane. Rename on a clash.
 5. **Check.**
    - Run the dev server and open it with the agent's own browser tool, at
-     least 761 px wide. Pictures and the status line are hidden below that.
-   - Press backtick, open the group, and screenshot the drawer at 1280 px
-     wide and at 761 px wide. 761 px is the narrowest width that shows
-     pictures, so the narrow shot catches clipping.
+     least 761 px wide for bottom/top drawers (pictures and the status line
+     are hidden below 761 px there; `hud`, `drawer-left` and `drawer-right`
+     stack pictures vertically above controls at any width).
+   - Press backtick (or click the trigger chip), open the group, and
+     screenshot the panel at 1280 px wide and at 761 px wide. 761 px is the
+     narrowest width that shows drawer pictures, so the narrow shot catches
+     clipping.
    - Check each **Look:** point against the screenshots, and each
      **Behaviour:** point by doing what it says (more screenshots over
      time, or a control changed between two). Fix what fails and look

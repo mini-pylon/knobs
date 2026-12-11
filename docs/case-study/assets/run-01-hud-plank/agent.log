@@ -1,0 +1,40 @@
+EXIT=0
+--- STDOUT ---
+The HUD is wired and working on a prototype branch: floating panel, Plank theme, pill trigger, open on first load, with controls for hero layout, copy, accent and card hover. (The exit-143 notice is just me stopping my own dev server.) Nothing is committed, since you didn't ask for a commit.
+
+**Where it lives:** branch `proto-hero-hud`, in the worktree `.worktrees/proto-hero-hud` inside the run directory. Your git rules require a worktree instead of branching in the main checkout, so `main` is untouched. To try it:
+
+```bash
+cd .worktrees/proto-hero-hud && npm run dev
+```
+
+**Controls** (all read in `src/App.tsx`, defaults equal to what the page had):
+
+| Tab | Controls |
+|---|---|
+| `hero` | `layout` (split / centered), `columns` (copy column share), `gap`, `accent` |
+| `copy` | `eyebrow`, `headline`, `subhead`, `cta`, `meta` |
+| `hover` | `lift`, `scale`, `shadow`, `shadowAlpha`, `duration`, plus a rest-vs-hover picture of the card |
+
+**Using it:** backtick toggles the panel (or click the "Signal" pill when it's closed), `save` in the console writes `knobs.values.json`, and `~` opens the performance tab.
+
+**Checked in headless Chromium at 1280 px and 761 px:**
+- The panel opens on load as HUD/Plank on the `hero` tab; the pill shows when closed and reopens it.
+- Every control changes the page, and `reset` restores the original values.
+- `save` writes the values file and the page reloads with it.
+- The picture changes only on the hover side when `scale` changes.
+- `tsc` and `vite build` pass, with no console errors.
+
+Decisions I made without asking:
+- **Accent sits in the `hero` tab** as `hero.accent`. A separate tab for one colour made the tab row overflow and clip a label.
+- **Anchor is `bottom-right`.** In an 800 px-tall window the panel covers the bottom of the preview card; drag it by the titlebar, or it clears the card from about 870 px tall.
+- **Added the `changes` tab**, which the skill recommends for HUD; it gives Save / Copy JSON / Reset buttons.
+- **Hover maths moved to `src/hover.ts`** so the page and the picture share one function. The shadow's vertical offset now follows the blur at 0.4×, which matches the original 24px/60px at the default.
+- **The picture draws the shadow in the accent colour**, because the page's black shadow is invisible on the dark panel.
+
+`wings` isn't on PATH in this session, so the open-handoff check from your workflow rules couldn't run.
+
+Final screenshot: `/tmp/knobs-hud-check/02-hover-1280.png` (the others from the check are in the same folder).
+
+--- STDERR ---
+

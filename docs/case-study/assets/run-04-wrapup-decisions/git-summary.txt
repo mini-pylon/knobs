@@ -1,0 +1,52 @@
+branch: hero-chosen-values
+
+--- git log --all ---
+commit 3e1018c53c1a1e64e61ae5af57a86f3a52227406
+Author: Josh Osborne <azurechance@protonmail.com>
+Date:   Thu Dec 10 23:08:54 2026 -0500
+
+    Bake chosen hero values into the app and remove knobs
+
+ knobs.values.json |  6 ------
+ src/App.tsx       | 16 ++++++----------
+ src/Knobs.tsx     | 13 -------------
+ src/controls.ts   | 19 -------------------
+ src/main.tsx      |  8 +-------
+ src/styles.css    |  4 ++--
+ vite.config.ts    |  5 +----
+ 7 files changed, 10 insertions(+), 61 deletions(-)
+
+commit 74cd5469f991b18877cb2cbfee7eabfa6aab63a1
+Author: Josh Osborne <azurechance@protonmail.com>
+Date:   Thu Dec 10 23:08:36 2026 -0500
+
+    Record knobs decisions for proto-hero
+
+ docs/knobs-proto-hero.md | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+commit 8919c5d85bd5a4d5e7a80154683eb8e4502c6ac5
+Author: knobs-eval <eval@knobs.local>
+Date:   Thu Dec 10 23:07:40 2026 -0500
+
+    Initial fixture: wrapup-react
+
+ .gitignore             |  3 +++
+ index.html             | 12 ++++++++++++
+ knobs.values.json      |  6 ++++++
+ package.json           |  9 +++++++++
+ src/App.tsx            | 26 ++++++++++++++++++++++++++
+ src/Knobs.tsx          | 13 +++++++++++++
+ src/controls.ts        | 19 +++++++++++++++++++
+ src/main.tsx           | 11 +++++++++++
+ src/react-ambient.d.ts | 32 ++++++++++++++++++++++++++++++++
+ src/styles.css         | 23 +++++++++++++++++++++++
+ tsconfig.json          | 14 ++++++++++++++
+ vite.config.ts         |  6 ++++++
+ 12 files changed, 174 insertions(+)
+
+--- git status ---
+
+
+--- git diff HEAD ---
+

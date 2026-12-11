@@ -1,0 +1,128 @@
+{
+  "timestamp": "2026-12-11T04:11:12.968Z",
+  "commit": "0edcff2",
+  "caseId": "4-landing-presets-tabs",
+  "tier": 4,
+  "agent": "claude",
+  "runDir": "/Users/josh/Repos/knobs/evals/.runs/4-landing-presets-tabs-2026-12-11T04-05-09",
+  "passed": true,
+  "score": {
+    "passed": 18,
+    "total": 18
+  },
+  "durationMs": 4580,
+  "screenshots": [
+    "/Users/josh/Repos/knobs/evals/.runs/4-landing-presets-tabs-2026-12-11T04-05-09/.eval/shot-1280.png",
+    "/Users/josh/Repos/knobs/evals/.runs/4-landing-presets-tabs-2026-12-11T04-05-09/.eval/shot-761.png"
+  ],
+  "checks": [
+    {
+      "category": "git",
+      "name": "left_main_branch",
+      "passed": true,
+      "detail": "branch=proto-landing"
+    },
+    {
+      "category": "git",
+      "name": "knobs_installed",
+      "passed": true,
+      "detail": "node_modules/knobs present"
+    },
+    {
+      "category": "git",
+      "name": "values_file_valid",
+      "passed": true,
+      "detail": "knobs.values.json valid JSON object"
+    },
+    {
+      "category": "static",
+      "name": "vite_plugin_wired",
+      "passed": true,
+      "detail": "knobs/vite active"
+    },
+    {
+      "category": "static",
+      "name": "typecheck",
+      "passed": true,
+      "detail": "tsc --noEmit passed"
+    },
+    {
+      "category": "runtime",
+      "name": "knobs_mounted",
+      "passed": true,
+      "detail": "hostCount=1"
+    },
+    {
+      "category": "runtime",
+      "name": "theme",
+      "passed": true,
+      "detail": "expected plank, got plank"
+    },
+    {
+      "category": "runtime",
+      "name": "panel_opens",
+      "passed": true,
+      "detail": "open=true"
+    },
+    {
+      "category": "runtime",
+      "name": "tab:changes",
+      "passed": true,
+      "detail": "tabs=[signal-landing, performance, changes, presets, notes, settings, hero, color, cta, hover, copy]"
+    },
+    {
+      "category": "runtime",
+      "name": "tab:presets",
+      "passed": true,
+      "detail": "tabs=[signal-landing, performance, changes, presets, notes, settings, hero, color, cta, hover, copy]"
+    },
+    {
+      "category": "runtime",
+      "name": "tab:notes",
+      "passed": true,
+      "detail": "tabs=[signal-landing, performance, changes, presets, notes, settings, hero, color, cta, hover, copy]"
+    },
+    {
+      "category": "runtime",
+      "name": "tab:settings",
+      "passed": true,
+      "detail": "tabs=[signal-landing, performance, changes, presets, notes, settings, hero, color, cta, hover, copy]"
+    },
+    {
+      "category": "runtime",
+      "name": "min_controls",
+      "passed": true,
+      "detail": "found 21 controls"
+    },
+    {
+      "category": "runtime",
+      "name": "presets_count",
+      "passed": true,
+      "detail": "found 3 presets"
+    },
+    {
+      "category": "runtime",
+      "name": "live_dom_updates",
+      "passed": true,
+      "detail": "DOM updated after 2 control tweaks"
+    },
+    {
+      "category": "runtime",
+      "name": "url_sync",
+      "passed": true,
+      "detail": "search=\"?knobs=%7B%22hero.layout%22%3A%22centered%22%2C%22hero.headlineScale%22%3A1.6%2C%22hero.headlineWeight%22%3A900%2C%22hero.gap%22%3A56%2C%22color.accent%22%3A%22%23ff5a36%22%2C%22color.muted%22%3A%22%23c3cedd%22%2C%22color.surface%22%3A%22%231a2030%22%2C%22cta.radius%22%3A6%2C%22hover.lift%22%3A12%2C%22hover.scale%22%3A1.05%2C%22hover.shadow%22%3A80%2C%22hover.duration%22%3A160%7D\""
+    },
+    {
+      "category": "runtime",
+      "name": "save_endpoint_writes",
+      "passed": true,
+      "detail": "saved 12 key(s) to knobs.values.json"
+    },
+    {
+      "category": "runtime",
+      "name": "zero_console_errors",
+      "passed": true,
+      "detail": "clean"
+    }
+  ]
+}

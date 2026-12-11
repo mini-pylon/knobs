@@ -1,0 +1,11 @@
+{
+  "caseId": "4-landing-presets-tabs",
+  "tier": 4,
+  "mode": "wire",
+  "fixture": "landing-react",
+  "knobsDir": "/Users/josh/Repos/knobs",
+  "skillPath": "/Users/josh/Repos/knobs/skills/knobs/SKILL.md",
+  "agent": "claude",
+  "createdAt": "2026-12-11T04:05:09.499Z",
+  "prompt": "Use the knobs skill to wire controls for this landing page with the Plank theme, 2-3 named presets (e.g. Bold, Minimal, Centered), built-in tabs for changes, presets, notes, and settings, and urlSync enabled so I can share tuned links."
+}

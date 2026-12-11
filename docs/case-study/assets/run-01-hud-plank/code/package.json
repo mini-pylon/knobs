@@ -1,0 +1,12 @@
+{
+  "name": "eval-landing-react",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "knobs": "file:../../../../.."
+  }
+}

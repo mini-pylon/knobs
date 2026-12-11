@@ -1,0 +1,79 @@
+{
+  "timestamp": "2026-12-11T04:10:03.101Z",
+  "commit": "0edcff2",
+  "caseId": "5-wrapup-decisions",
+  "tier": 5,
+  "agent": "claude",
+  "runDir": "/Users/josh/Repos/knobs/evals/.runs/5-wrapup-decisions-2026-12-11T04-07-40",
+  "passed": true,
+  "score": {
+    "passed": 10,
+    "total": 10
+  },
+  "durationMs": 1330,
+  "screenshots": [
+    "/Users/josh/Repos/knobs/evals/.runs/5-wrapup-decisions-2026-12-11T04-07-40/.eval/shot-1280.png"
+  ],
+  "checks": [
+    {
+      "category": "git",
+      "name": "decisions_doc_present",
+      "passed": true,
+      "detail": "proto-hero:docs/knobs-proto-hero.md (766 chars)"
+    },
+    {
+      "category": "static",
+      "name": "typecheck",
+      "passed": true,
+      "detail": "tsc --noEmit passed"
+    },
+    {
+      "category": "static",
+      "name": "no_knobs_imports",
+      "passed": true,
+      "detail": "clean"
+    },
+    {
+      "category": "static",
+      "name": "scaffolding_removed",
+      "passed": true,
+      "detail": "all removed"
+    },
+    {
+      "category": "runtime",
+      "name": "no_knobs_mounted",
+      "passed": true,
+      "detail": "hostCount=0"
+    },
+    {
+      "category": "runtime",
+      "name": "baked_text:Tune every detail before",
+      "passed": true,
+      "detail": "present"
+    },
+    {
+      "category": "runtime",
+      "name": "baked_text:0.65",
+      "passed": true,
+      "detail": "present"
+    },
+    {
+      "category": "runtime",
+      "name": "baked_attr:data-variant",
+      "passed": true,
+      "detail": "expected centered, got centered"
+    },
+    {
+      "category": "runtime",
+      "name": "baked_accent",
+      "passed": true,
+      "detail": "#5eead4"
+    },
+    {
+      "category": "runtime",
+      "name": "zero_console_errors",
+      "passed": true,
+      "detail": "clean"
+    }
+  ]
+}

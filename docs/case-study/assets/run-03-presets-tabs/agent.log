@@ -1,0 +1,36 @@
+EXIT=0
+--- STDOUT ---
+The landing page now has a knobs drawer on a new `proto-landing` branch, with the Plank theme, three presets (Bold, Minimal, Centered), the changes/presets/notes/settings tabs, and `urlSync` on. Nothing is committed yet.
+
+I checked it in a headless browser: with every control at its default the page's computed styles and copy match the original, the type check and `vite build` pass, and there were no console errors.
+
+## How to use it
+- **Open:** backtick opens the drawer, and `~` opens the performance tab.
+- **Save:** typing `save` in the drawer writes `knobs.values.json` (tested, then reset back to `{}`).
+- **Share:** changed values ride in `?knobs=…` as you tune. A synced link opened in a fresh browser context reproduced the layout, button radius and an edited headline.
+- **Presets:** click one in the presets tab or type `preset Bold` (names are case-sensitive). Each preset sets every look control, so switching leaves nothing behind; copy is left out, so edited text survives a switch.
+
+## Controls
+All are read in `src/App.tsx` and defined in `src/controls.ts`.
+
+| Group | Controls (default) |
+|---|---|
+| `hero` | `layout` select (split / centered), `headlineScale` (1), `headlineWeight` (700), `gap` (40), `eyebrow` toggle (on), `card` toggle (on) |
+| `color` | `accent` (#e8c547), `muted` (#93a0b4), `surface` (#141821) |
+| `cta` | `style` select (solid / outline), `radius` (10), `meta` toggle (on) |
+| `hover` | `lift` (6), `scale` (1.02), `shadow` (60), `duration` (220) |
+| `copy` | `eyebrow`, `headline`, `subhead`, `cta`, `meta` — each defaulting to today's text |
+
+## Decisions I made without you
+- **No pause on the proposal.** The skill says to stop for you to trim the control list; you said not to ask, so I wired the whole list above.
+- **Install done differently.** A plain `npm install --save-dev file:$KNOBS_DIR` would have pruned `react`, `react-dom`, `typescript` and `vite`, because this fixture symlinks them from the knobs checkout without declaring them. I had npm write only `package.json` and `package-lock.json`, then symlinked `node_modules/knobs` by hand. The knobs checkout is untouched.
+- **A picture you didn't ask for.** The `hover` group shows the card at rest and hovered side by side, adapted from the `before-after` exemplar and checked against it at 1280 and 761 px. To drop it, remove the `visuals` line in `src/Knobs.tsx` and delete `src/knobs/hover.ts`.
+- **Small CSS additions.** `src/styles.css` gained an outline button style, a single-column rule for when the card is hidden, and a centering fix for the subhead in the centered layout.
+- **No closed-drawer trigger.** Someone opening a shared link has to know the backtick shortcut; adding `trigger: 'pill'` to the mount options gives them a visible button instead.
+
+Screenshots are in `/tmp/claude-501/knobs-check/shots/`; `20-hover-default-1280.png` is the final drawer view, and `31-preset-*.png` show each preset.
+
+Want me to commit this to `proto-landing`? The commit would hold the knobs dependency and lockfile, the Vite plugin line, `src/controls.ts`, `src/Knobs.tsx`, `src/cardHover.ts`, `src/knobs/hover.ts`, the reads in `src/App.tsx`, the mount in `src/main.tsx`, the CSS additions, and an empty `knobs.values.json`.
+
+--- STDERR ---
+

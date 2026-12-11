@@ -1,0 +1,25 @@
+
+> knobs@0.1.0 test:invariants:100k
+> KNOBS_INVARIANT_CASES=100000 node --test "tests/invariants/*.test.mjs"
+
+✔ invariant 1: normalize idempotence, finiteness, bounds, no -0 (100000 cases) (72.199833ms)
+✔ invariant 2: defineControls schema freeze & fileValues precedence (10000 schemas) (107.462ms)
+✔ invariant 3: state-machine oracle equivalence, atomic failure & storage round-trip (100000 ops) (371.375708ms)
+✔ invariant 4: console parseLine & coerce fuzzing (100000 cases) (106.946542ms)
+✔ invariant 5: nearest & hint total safety and tie-breaking (100000 cases) (448.319083ms)
+✔ invariant 6: resolveValuesFile containment (100000 cases) (197.486583ms)
+✔ invariant 7: save-endpoint atomicity & fuzzing (2000 requests) (156.253ms)
+✔ planted bug: skipping -0 -> 0 canonicalization is caught (1.677125ms)
+✔ planted bug: omitting post-rounding clamp is caught (0.40125ms)
+✔ planted bug: accepting uppercase hex color without lowercasing is caught (0.442333ms)
+✔ planted bug: accepting NaN for number is caught (0.152292ms)
+✔ planted bug: dropping prefix tie-break in nearest() is caught (3.428375ms)
+✔ planted bug: naive path.resolve without containment check is caught (0.185458ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1501.664

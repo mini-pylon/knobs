@@ -1,0 +1,14 @@
+{
+  "color.accent": "#ff5a36",
+  "color.muted": "#c3cedd",
+  "color.surface": "#1a2030",
+  "cta.radius": 6,
+  "hero.gap": 56,
+  "hero.headlineScale": 1.6,
+  "hero.headlineWeight": 900,
+  "hero.layout": "centered",
+  "hover.duration": 160,
+  "hover.lift": 12,
+  "hover.scale": 1.05,
+  "hover.shadow": 80
+}

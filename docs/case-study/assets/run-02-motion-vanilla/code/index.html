@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Motion & Light — Vanilla</title>
+  </head>
+  <body>
+    <main class="stage">
+      <header class="bar">
+        <h1>Motion Study</h1>
+        <button id="replay" type="button">Replay</button>
+      </header>
+
+      <section class="deck">
+        <article class="card" id="motion-card">
+          <span class="label">Entrance Curve</span>
+          <h2>Spring settle</h2>
+          <p>Adjust duration, overshoot, delay, and lighting angle live on the stage.</p>
+          <div class="readout" id="readout">duration 420ms · overshoot 1.12 · delay 60ms</div>
+        </article>
+
+        <canvas id="light-canvas" width="320" height="220"></canvas>
+      </section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

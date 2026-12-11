@@ -1,0 +1,49 @@
+EXIT=0
+--- STDOUT ---
+Knobs is wired on the prototype branch `proto-motion-light`, with all six controls live and a picture for each group. The work is uncommitted, and it lives in the worktree `.worktrees/proto-motion-light`, not in the main checkout, which is untouched on `main`.
+
+The dev server exit you may see reported (code 143) is me stopping it after the checks. Run `npm run dev` from the worktree to start it again.
+
+## What's wired
+
+| Control | Default | Range |
+|---|---|---|
+| `entrance.duration` | 420 | 100–2000 ms |
+| `entrance.overshoot` | 1.12 | 0.5–2.5 |
+| `entrance.delay` | 60 | 0–1000 ms |
+| `light.angle` | 35 | 0–360° |
+| `light.intensity` | 0.72 | 0–1 |
+| `light.tint` | `#66d9ef` | colour |
+
+- **Entrance:** the readout updates on every change, and the card replays 150 ms after a drag rests, so it isn't held at its start pose mid-drag.
+- **Light:** the stage canvas redraws on every change.
+- **Entrance picture** (from `curve-trace`): the card's transform curve with a dot looping at true speed, the dashed 1.0 line and a `0 ms` → duration axis.
+- **Light picture** (from `angle-dial`): a dial with the angle as a number and the tint on the dot, beside a miniature of the stage drawn by the page's own `drawLight`.
+- **Left out:** copy controls, since you named motion and light only; the page has no layout variants.
+- **Options:** default bottom drawer and terminal theme.
+
+## Checks
+
+I drove the page in headless Chromium at 1280 px and 761 px, with no console errors at either width.
+
+- **Curve accuracy:** the picture's curve matches the browser's actual CSS transition to within 0.000005, across overshoot 0.5 to 2.5.
+- **True speed:** with `duration 2000` and `delay 0`, the dot stayed within 0.04 of where the clock says it should be over a full loop.
+- **Overshoot:** at 2.0 the curve rises clearly above the 1.0 line. At the default 1.12 the real overshoot is only about 0.4%, so the curve sits almost on the line.
+- **Light:** moving the angle from 35 to 200 swings the dial dot, the miniature and the stage canvas to the same side, in the new tint.
+- **Save:** `save` wrote the changed values to `knobs.values.json`; `reset` then `save` returned it to `{}`.
+- **Build:** `npm run build` passes.
+
+## Hand-over
+
+- Backtick opens the drawer, `save` writes `knobs.values.json`, and `~` opens the performance tab.
+- The light angle runs counter-clockwise from the right (0° is east), as the page's own maths does, so the dial is labelled that way rather than the exemplar's clockwise-from-top.
+- Vite is not in this project's `package.json`; it resolves from the parent knobs checkout, as the fixture was set up.
+
+Say the word and I'll commit the branch.
+
+Screenshots are in `.worktrees/proto-motion-light/.eval/shots/` (gitignored); the two to open first:
+- `light-1280-moved-page.png`
+- `entrance-1280-page.png`
+
+--- STDERR ---
+

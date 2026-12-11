@@ -1,0 +1,24 @@
+EXIT=0
+--- STDOUT ---
+Using knobs. Wrap-up is done, with one deliberate deviation: I baked the values in and removed knobs on a new branch, `hero-chosen-values`, instead of stripping `proto-hero`. The skill forbids stripping the drawer from the prototype branch, which stays as the reference.
+
+- **Saved values:** `knobs.values.json` was already committed in `8919c5d` and the tree was clean, so there was nothing new to commit. The decisions note names that commit.
+- **Decisions note:** written to `docs/knobs-proto-hero.md` (the skill's location, not a literal `decisions.md`) and committed on `proto-hero` as `74cd546`. No rationale is recorded, because the notes tab lives in the browser and nothing was exported to the repo.
+- **Bake-in and removal:** `hero-chosen-values` (off `main`, commit `3e1018c`) has the four values written into `src/App.tsx` and the `:root` defaults in `src/styles.css`. `src/Knobs.tsx`, `src/controls.ts`, `knobs.values.json`, the Vite plugin and the mount are gone. Typecheck and `vite build` pass there, and no reference to knobs remains in the source or the bundle.
+
+| Control | Default | Kept |
+|---|---|---|
+| `hero.variant` | `split` | `centered` |
+| `hero.headline` | `Ship interfaces you can actually tune` | `Tune every detail before you ship` |
+| `hero.overlay` | `0.4` | `0.65` |
+| `hero.accent` | `#e8c547` | `#5eead4` |
+
+Things you might trip over:
+- `main` still has the knobs wiring from the initial fixture commit; I did not merge or push anything.
+- `hero-chosen-values` is the branch currently checked out.
+- `node_modules/knobs` is still linked, since `proto-hero` needs it; `package.json` never listed knobs, so there was no dependency to remove.
+- `proto-hero` has a type error at `src/Knobs.tsx:10` (`tabs` is passed as an array) that was there before I started; I left it alone.
+- The share step was skipped because no pictures were wired in this prototype.
+
+--- STDERR ---
+

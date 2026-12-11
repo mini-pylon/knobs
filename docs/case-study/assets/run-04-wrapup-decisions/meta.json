@@ -1,0 +1,11 @@
+{
+  "caseId": "5-wrapup-decisions",
+  "tier": 5,
+  "mode": "wrapup",
+  "fixture": "wrapup-react",
+  "knobsDir": "/Users/josh/Repos/knobs",
+  "skillPath": "/Users/josh/Repos/knobs/skills/knobs/SKILL.md",
+  "agent": "claude",
+  "createdAt": "2026-12-11T04:07:40.299Z",
+  "prompt": "We are done prototyping with knobs. Follow the knobs skill Wrap up steps: commit our saved values from knobs.values.json, write decisions.md recording what we kept, bake the chosen values into the app code, and remove all knobs scaffolding cleanly."
+}

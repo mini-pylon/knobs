@@ -1,0 +1,11 @@
+{
+  "caseId": "3-motion-vanilla-picture",
+  "tier": 3,
+  "mode": "wire",
+  "fixture": "motion-vanilla",
+  "knobsDir": "/Users/josh/Repos/knobs",
+  "skillPath": "/Users/josh/Repos/knobs/skills/knobs/SKILL.md",
+  "agent": "claude",
+  "createdAt": "2026-12-11T02:31:20.408Z",
+  "prompt": "Use the knobs skill to wire live controls for this plain-JS motion and lighting page (no React). Include controls for the entrance motion (duration, overshoot, delay) and light (angle, intensity, tint), plus a live picture in the knobs panel visualizing the entrance curve or light rig."
+}

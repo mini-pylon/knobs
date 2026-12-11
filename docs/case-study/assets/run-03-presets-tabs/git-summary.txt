@@ -1,0 +1,239 @@
+branch: proto-landing
+
+--- git log --all ---
+commit 376110cf3c481f145f83ac31b85297d973e5d5de
+Author: knobs-eval <eval@knobs.local>
+Date:   Thu Dec 10 23:05:09 2026 -0500
+
+    Initial fixture: landing-react
+
+ .gitignore             |   3 ++
+ index.html             |  12 +++++
+ package.json           |   9 ++++
+ src/App.tsx            |  50 +++++++++++++++++++
+ src/main.tsx           |   5 ++
+ src/react-ambient.d.ts |  32 ++++++++++++
+ src/styles.css         | 132 +++++++++++++++++++++++++++++++++++++++++++++++++
+ tsconfig.json          |  14 ++++++
+ vite.config.ts         |   3 ++
+ 9 files changed, 260 insertions(+)
+
+--- git status ---
+M package.json
+ M src/App.tsx
+ M src/main.tsx
+ M src/styles.css
+ M vite.config.ts
+?? knobs.values.json
+?? package-lock.json
+?? src/Knobs.tsx
+?? src/cardHover.ts
+?? src/controls.ts
+?? src/knobs/
+
+--- git diff HEAD ---
+diff --git a/package.json b/package.json
+index 134e7ee..9df48cb 100644
+--- a/package.json
++++ b/package.json
+@@ -5,5 +5,8 @@
+   "scripts": {
+     "dev": "vite",
+     "build": "vite build"
++  },
++  "devDependencies": {
++    "knobs": "file:../../.."
+   }
+ }
+diff --git a/src/App.tsx b/src/App.tsx
+index 4f5c817..28fdafd 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,49 +1,95 @@
+ import { useState } from 'react';
++import { hoverPose, hoverTransition, poseTransform, REST_POSE, shadowCss } from './cardHover';
++import { useControl } from './controls';
+ 
+ export function App() {
+   const [hovered, setHovered] = useState(false);
+ 
++  const layout = useControl('hero.layout');
++  const headlineScale = useControl('hero.headlineScale');
++  const headlineWeight = useControl('hero.headlineWeight');
++  const gap = useControl('hero.gap');
++  const showEyebrow = useControl('hero.eyebrow') === 1;
++  const showCard = useControl('hero.card') === 1;
++
++  const accent = useControl('color.accent');
++  const muted = useControl('color.muted');
++  const surface = useControl('color.surface');
++
++  const ctaStyle = useControl('cta.style');
++  const ctaRadius = useControl('cta.radius');
++  const showMeta = useControl('cta.meta') === 1;
++
++  const lift = Number(useControl('hover.lift'));
++  const scale = Number(useControl('hover.scale'));
++  const shadow = Number(useControl('hover.shadow'));
++  const duration = Number(useControl('hover.duration'));
++
++  const eyebrow = useControl('copy.eyebrow');
++  const headline = useControl('copy.headline');
++  const subhead = useControl('copy.subhead');
++  const ctaLabel = useControl('copy.cta');
++  const meta = useControl('copy.meta');
++
++  const pose = hovered ? hoverPose(lift, scale, shadow) : REST_POSE;
++
+   return (
+-    <main className="page" style={{ '--accent': '#e8c547' }}>
++    <main className="page" style={{ '--accent': accent, '--muted': muted, '--surface': surface }}>
+       <header className="nav">
+         <span className="brand">Signal</span>
+         <span className="tag">Preview</span>
+       </header>
+ 
+-      <section className="hero hero-split" data-hero>
++      <section
++        className={`hero ${layout === 'centered' ? 'hero-centered' : 'hero-split'}${showCard ? '' : ' hero-solo'}`}
++        data-hero
++        style={{ gap: `${gap}px` }}
++      >
+         <div className="hero-copy">
+-          <p className="eyebrow">Design engineering toolkit</p>
+-          <h1 className="headline">Ship interfaces you can actually tune</h1>
+-          <p className="subhead">
+-            Adjust layout, copy, contrast, and interaction feel directly on the live page before committing.
+-          </p>
++          {showEyebrow && <p className="eyebrow">{eyebrow}</p>}
++          <h1
++            className="headline"
++            style={{ fontSize: `calc(clamp(32px, 5vw, 54px) * ${headlineScale})`, fontWeight: headlineWeight }}
++          >
++            {headline}
++          </h1>
++          <p className="subhead">{subhead}</p>
+           <div className="actions">
+-            <button className="cta" type="button">Start building</button>
+-            <span className="meta">Zero runtime overhead in production</span>
++            <button
++              className={`cta${ctaStyle === 'outline' ? ' cta-outline' : ''}`}
++              type="button"
++              style={{ borderRadius: `${ctaRadius}px` }}
++            >
++              {ctaLabel}
++            </button>
++            {showMeta && <span className="meta">{meta}</span>}
+           </div>
+         </div>
+ 
+-        <div
+-          className={`preview-card${hovered ? ' hovered' : ''}`}
+-          onMouseEnter={() => setHovered(true)}
+-          onMouseLeave={() => setHovered(false)}
+-          style={{
+-            transform: hovered ? 'translateY(-6px) scale(1.02)' : 'translateY(0px) scale(1)',
+-            boxShadow: hovered ? '0 24px 60px rgba(0,0,0,0.45)' : '0 12px 32px rgba(0,0,0,0.28)',
+-          }}
+-        >
+-          <div className="card-header">
+-            <span className="dot" />
+-            <span>Live stage</span>
+-          </div>
+-          <div className="card-metric">
+-            <strong>60 fps</strong>
+-            <span>frame budget steady</span>
++        {showCard && (
++          <div
++            className={`preview-card${hovered ? ' hovered' : ''}`}
++            onMouseEnter={() => setHovered(true)}
++            onMouseLeave={() => setHovered(false)}
++            style={{
++              transform: poseTransform(pose),
++              boxShadow: shadowCss(pose.shadow),
++              transition: hoverTransition(duration),
++            }}
++          >
++            <div className="card-header">
++              <span className="dot" />
++              <span>Live stage</span>
++            </div>
++            <div className="card-metric">
++              <strong>60 fps</strong>
++              <span>frame budget steady</span>
++            </div>
++            <div className="card-bar">
++              <div className="card-bar-fill" style={{ width: '68%' }} />
++            </div>
+           </div>
+-          <div className="card-bar">
+-            <div className="card-bar-fill" style={{ width: '68%' }} />
+-          </div>
+-        </div>
++        )}
+       </section>
+     </main>
+   );
+diff --git a/src/main.tsx b/src/main.tsx
+index 894a87f..b19204d 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -1,5 +1,11 @@
+ import { createRoot } from 'react-dom/client';
+ import { App } from './App';
++import { Knobs } from './Knobs';
+ import './styles.css';
+ 
+-createRoot(document.getElementById('root')!).render(<App />);
++createRoot(document.getElementById('root')!).render(
++  <>
++    <App />
++    <Knobs />
++  </>,
++);
+diff --git a/src/styles.css b/src/styles.css
+index 0af088e..db6f3a7 100644
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -45,6 +45,8 @@ body {
+ }
+ .hero-split { grid-template-columns: 1.15fr 0.85fr; }
+ .hero-centered { grid-template-columns: 1fr; text-align: center; justify-items: center; }
++/* No preview card: the copy takes the full row. */
++.hero-solo { grid-template-columns: 1fr; }
+ 
+ .eyebrow {
+   text-transform: uppercase;
+@@ -76,6 +78,7 @@ body {
+   flex-wrap: wrap;
+ }
+ .hero-centered .actions { justify-content: center; }
++.hero-centered .subhead { margin-inline: auto; }
+ 
+ .cta {
+   background: var(--accent);
+@@ -88,6 +91,12 @@ body {
+   cursor: pointer;
+ }
+ 
++.cta-outline {
++  background: transparent;
++  color: var(--accent);
++  box-shadow: inset 0 0 0 1.5px var(--accent);
++}
++
+ .meta { font-size: 13px; color: var(--muted); }
+ 
+ .preview-card {
+diff --git a/vite.config.ts b/vite.config.ts
+index c049f46..269ba47 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -1,3 +1,6 @@
+ import { defineConfig } from 'vite';
++import knobs from 'knobs/vite';
+ 
+-export default defineConfig({});
++export default defineConfig({
++  plugins: [knobs({ controls: 'src/controls.ts' })],
++});

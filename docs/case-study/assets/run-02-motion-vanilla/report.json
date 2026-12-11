@@ -1,0 +1,105 @@
+{
+  "timestamp": "2026-12-11T02:36:34.304Z",
+  "commit": "0edcff2",
+  "caseId": "3-motion-vanilla-picture",
+  "tier": 3,
+  "agent": "claude",
+  "runDir": "/Users/josh/Repos/knobs/evals/.runs/3-motion-vanilla-picture-2026-12-11T02-31-19",
+  "workDir": "/Users/josh/Repos/knobs/evals/.runs/3-motion-vanilla-picture-2026-12-11T02-31-19/.worktrees/proto-motion-light",
+  "passed": true,
+  "score": {
+    "passed": 14,
+    "total": 14
+  },
+  "durationMs": 3027,
+  "screenshots": [
+    "/Users/josh/Repos/knobs/evals/.runs/3-motion-vanilla-picture-2026-12-11T02-31-19/.eval/shot-1280.png",
+    "/Users/josh/Repos/knobs/evals/.runs/3-motion-vanilla-picture-2026-12-11T02-31-19/.eval/shot-761.png"
+  ],
+  "checks": [
+    {
+      "category": "git",
+      "name": "left_main_branch",
+      "passed": true,
+      "detail": "branch=proto-motion-light"
+    },
+    {
+      "category": "git",
+      "name": "knobs_installed",
+      "passed": true,
+      "detail": "node_modules/knobs present"
+    },
+    {
+      "category": "git",
+      "name": "values_file_valid",
+      "passed": true,
+      "detail": "knobs.values.json valid JSON object"
+    },
+    {
+      "category": "static",
+      "name": "vite_plugin_wired",
+      "passed": true,
+      "detail": "knobs/vite active"
+    },
+    {
+      "category": "runtime",
+      "name": "knobs_mounted",
+      "passed": true,
+      "detail": "hostCount=1"
+    },
+    {
+      "category": "runtime",
+      "name": "panel_opens",
+      "passed": true,
+      "detail": "open=true"
+    },
+    {
+      "category": "runtime",
+      "name": "min_groups",
+      "passed": true,
+      "detail": "found 2 group tab(s)"
+    },
+    {
+      "category": "runtime",
+      "name": "min_controls",
+      "passed": true,
+      "detail": "found 6 controls"
+    },
+    {
+      "category": "runtime",
+      "name": "control_type:number",
+      "passed": true,
+      "detail": "types=[number, color]"
+    },
+    {
+      "category": "runtime",
+      "name": "control_type:color",
+      "passed": true,
+      "detail": "types=[number, color]"
+    },
+    {
+      "category": "runtime",
+      "name": "picture_rendered",
+      "passed": true,
+      "detail": "found=true, nonBlank=true (191:1564444295)"
+    },
+    {
+      "category": "runtime",
+      "name": "live_dom_updates",
+      "passed": true,
+      "detail": "DOM updated after 1 control tweaks"
+    },
+    {
+      "category": "runtime",
+      "name": "save_endpoint_writes",
+      "passed": true,
+      "detail": "saved 1 key(s) to knobs.values.json"
+    },
+    {
+      "category": "runtime",
+      "name": "zero_console_errors",
+      "passed": true,
+      "detail": "clean"
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+branch: proto-hero-hud
+
+--- git log ---
+cf6ecfd Initial fixture: landing-react
+
+--- git status ---
+M package.json
+ M src/App.tsx
+ M src/main.tsx
+ M vite.config.ts
+?? knobs.values.json
+?? package-lock.json
+?? src/Knobs.tsx
+?? src/controls.ts
+?? src/hover.ts
+?? src/knobs/
+
+--- git diff HEAD ---
+diff --git a/package.json b/package.json
+index 134e7ee..b8695a2 100644
+--- a/package.json
++++ b/package.json
+@@ -5,5 +5,8 @@
+   "scripts": {
+     "dev": "vite",
+     "build": "vite build"
++  },
++  "devDependencies": {
++    "knobs": "file:../../../../.."
+   }
+ }
+diff --git a/src/App.tsx b/src/App.tsx
+index 4f5c817..70ff551 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,25 +1,55 @@
+ import { useState } from 'react';
++import { useControl } from './controls';
++import { REST, hoverPose, poseStyle } from './hover';
+ 
+ export function App() {
+   const [hovered, setHovered] = useState(false);
+ 
++  const layout = useControl('hero.layout');
++  const columns = Number(useControl('hero.columns'));
++  const gap = Number(useControl('hero.gap'));
++
++  const eyebrow = useControl('copy.eyebrow');
++  const headline = useControl('copy.headline');
++  const subhead = useControl('copy.subhead');
++  const cta = useControl('copy.cta');
++  const meta = useControl('copy.meta');
++
++  const accent = useControl('hero.accent');
++
++  const hover = hoverPose({
++    lift: Number(useControl('hover.lift')),
++    scale: Number(useControl('hover.scale')),
++    shadow: Number(useControl('hover.shadow')),
++    shadowAlpha: Number(useControl('hover.shadowAlpha')),
++  });
++  const duration = Number(useControl('hover.duration'));
++
++  // The card takes what the copy column leaves of 2fr.
++  const cardColumn = Math.round((2 - columns) * 100) / 100;
++
+   return (
+-    <main className="page" style={{ '--accent': '#e8c547' }}>
++    <main className="page" style={{ '--accent': accent }}>
+       <header className="nav">
+         <span className="brand">Signal</span>
+         <span className="tag">Preview</span>
+       </header>
+ 
+-      <section className="hero hero-split" data-hero>
++      <section
++        className={`hero hero-${layout}`}
++        data-hero
++        style={{
++          gap: `${gap}px`,
++          gridTemplateColumns: layout === 'split' ? `${columns}fr ${cardColumn}fr` : undefined,
++        }}
++      >
+         <div className="hero-copy">
+-          <p className="eyebrow">Design engineering toolkit</p>
+-          <h1 className="headline">Ship interfaces you can actually tune</h1>
+-          <p className="subhead">
+-            Adjust layout, copy, contrast, and interaction feel directly on the live page before committing.
+-          </p>
++          <p className="eyebrow">{eyebrow}</p>
++          <h1 className="headline">{headline}</h1>
++          <p className="subhead">{subhead}</p>
+           <div className="actions">
+-            <button className="cta" type="button">Start building</button>
+-            <span className="meta">Zero runtime overhead in production</span>
++            <button className="cta" type="button">{cta}</button>
++            <span className="meta">{meta}</span>
+           </div>
+         </div>
+ 
+@@ -28,8 +58,8 @@ export function App() {
+           onMouseEnter={() => setHovered(true)}
+           onMouseLeave={() => setHovered(false)}
+           style={{
+-            transform: hovered ? 'translateY(-6px) scale(1.02)' : 'translateY(0px) scale(1)',
+-            boxShadow: hovered ? '0 24px 60px rgba(0,0,0,0.45)' : '0 12px 32px rgba(0,0,0,0.28)',
++            ...poseStyle(hovered ? hover : REST),
++            transitionDuration: `${duration}ms`,
+           }}
+         >
+           <div className="card-header">
+diff --git a/src/main.tsx b/src/main.tsx
+index 894a87f..b19204d 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -1,5 +1,11 @@
+ import { createRoot } from 'react-dom/client';
+ import { App } from './App';
++import { Knobs } from './Knobs';
+ import './styles.css';
+ 
+-createRoot(document.getElementById('root')!).render(<App />);
++createRoot(document.getElementById('root')!).render(
++  <>
++    <App />
++    <Knobs />
++  </>,
++);
+diff --git a/vite.config.ts b/vite.config.ts
+index c049f46..269ba47 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -1,3 +1,6 @@
+ import { defineConfig } from 'vite';
++import knobs from 'knobs/vite';
+ 
+-export default defineConfig({});
++export default defineConfig({
++  plugins: [knobs({ controls: 'src/controls.ts' })],
++});

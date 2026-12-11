@@ -1,0 +1,11 @@
+{
+  "caseId": "2-landing-hud-plank",
+  "tier": 2,
+  "mode": "wire",
+  "fixture": "landing-react",
+  "knobsDir": "/Users/josh/Repos/knobs",
+  "skillPath": "/Users/josh/Repos/knobs/skills/knobs/SKILL.md",
+  "agent": "claude",
+  "createdAt": "2026-12-10T21:49:44.177Z",
+  "prompt": "Use the knobs skill to add a floating HUD control panel using the Plank theme with a visible pill trigger button and defaultOpen enabled, letting me tune the hero layout, copy, accent color, and preview card hover."
+}

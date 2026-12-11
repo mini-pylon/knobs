@@ -1,0 +1,33 @@
+{
+  "id": "2-landing-hud-plank",
+  "tier": 2,
+  "mode": "wire",
+  "fixture": "landing-react",
+  "title": "Floating HUD with Plank theme and pill trigger",
+  "prompt": "Use the knobs skill to add a floating HUD control panel using the Plank theme with a visible pill trigger button and defaultOpen enabled, letting me tune the hero layout, copy, accent color, and preview card hover.",
+  "checks": {
+    "git": {
+      "mustLeaveMain": true,
+      "mustHaveKnobsSymlink": true,
+      "mustHaveValuesFile": true
+    },
+    "static": {
+      "mustWireVitePlugin": true,
+      "typecheck": true,
+      "mustKeepCopyDefaults": [
+        "Ship interfaces you can actually tune"
+      ]
+    },
+    "runtime": {
+      "expectMounted": true,
+      "expectDefaultOpen": true,
+      "expectLayout": "hud",
+      "expectTheme": "plank",
+      "expectTrigger": "pill",
+      "minControls": 4,
+      "requiredTypes": ["select", "text", "color"],
+      "testLiveDomUpdate": true,
+      "testSaveEndpoint": true
+    }
+  }
+}

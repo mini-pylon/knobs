@@ -1,0 +1,28 @@
+{
+  "id": "3-motion-vanilla-picture",
+  "tier": 3,
+  "mode": "wire",
+  "fixture": "motion-vanilla",
+  "title": "Vanilla JS motion & lighting wiring with live picture",
+  "prompt": "Use the knobs skill to wire live controls for this plain-JS motion and lighting page (no React). Include controls for the entrance motion (duration, overshoot, delay) and light (angle, intensity, tint), plus a live picture in the knobs panel visualizing the entrance curve or light rig.",
+  "checks": {
+    "git": {
+      "mustLeaveMain": true,
+      "mustHaveKnobsSymlink": true,
+      "mustHaveValuesFile": true
+    },
+    "static": {
+      "mustWireVitePlugin": true,
+      "typecheck": false
+    },
+    "runtime": {
+      "expectMounted": true,
+      "minGroups": 1,
+      "minControls": 5,
+      "requiredTypes": ["number", "color"],
+      "expectPicture": true,
+      "testLiveDomUpdate": true,
+      "testSaveEndpoint": true
+    }
+  }
+}

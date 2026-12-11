@@ -1,0 +1,29 @@
+{
+  "id": "4-landing-presets-tabs",
+  "tier": 4,
+  "mode": "wire",
+  "fixture": "landing-react",
+  "title": "Presets, built-in tabs (changes/presets/notes/settings), and urlSync",
+  "prompt": "Use the knobs skill to wire controls for this landing page with the Plank theme, 2-3 named presets (e.g. Bold, Minimal, Centered), built-in tabs for changes, presets, notes, and settings, and urlSync enabled so I can share tuned links.",
+  "checks": {
+    "git": {
+      "mustLeaveMain": true,
+      "mustHaveKnobsSymlink": true,
+      "mustHaveValuesFile": true
+    },
+    "static": {
+      "mustWireVitePlugin": true,
+      "typecheck": true
+    },
+    "runtime": {
+      "expectMounted": true,
+      "expectTheme": "plank",
+      "expectTabs": ["changes", "presets", "notes", "settings"],
+      "expectPresetsMin": 2,
+      "expectUrlSync": true,
+      "minControls": 4,
+      "testLiveDomUpdate": true,
+      "testSaveEndpoint": true
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "1-landing-basic",
+  "tier": 1,
+  "mode": "wire",
+  "fixture": "landing-react",
+  "title": "Basic React landing page wiring",
+  "prompt": "Use the knobs skill to set up live controls for this landing page so I can tune the hero layout (split vs centered), headline and CTA copy, card hover feel (lift, scale, shadow), and accent color.",
+  "checks": {
+    "git": {
+      "mustLeaveMain": true,
+      "mustHaveKnobsSymlink": true,
+      "mustHaveValuesFile": true
+    },
+    "static": {
+      "mustWireVitePlugin": true,
+      "typecheck": true,
+      "mustKeepCopyDefaults": [
+        "Ship interfaces you can actually tune",
+        "Start building"
+      ]
+    },
+    "runtime": {
+      "expectMounted": true,
+      "minGroups": 1,
+      "minControls": 4,
+      "requiredTypes": ["select", "text", "number", "color"],
+      "testLiveDomUpdate": true,
+      "testSaveEndpoint": true
+    }
+  }
+}

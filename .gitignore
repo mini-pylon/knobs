@@ -4,3 +4,6 @@ tests/.tmp/
 playground/.shots/
 playground/drafts/
 playground/captures/.*/
+evals/.runs/
+.claude/
+playground/public/ABCArealSuperfamilyVariable.ttf

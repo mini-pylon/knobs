@@ -28,7 +28,13 @@
   },
   "scripts": {
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "test:invariants": "node --test \"tests/invariants/*.test.mjs\"",
+    "test:invariants:100k": "KNOBS_INVARIANT_CASES=100000 node --test \"tests/invariants/*.test.mjs\"",
     "test:browser": "node --test --test-concurrency=1 --test-timeout=60000 \"tests/browser/*.test.mjs\"",
+    "eval:prepare": "node evals/prepare.mjs",
+    "eval:grade": "node evals/grade.mjs",
+    "eval:run": "node evals/run.mjs",
+    "eval:archive": "node evals/archive.mjs",
     "exemplars:shots": "node tests/browser/exemplar-shots.mjs",
     "exemplars:serve": "node tests/browser/exemplar-serve.mjs",
     "playground": "node playground/serve.mjs",

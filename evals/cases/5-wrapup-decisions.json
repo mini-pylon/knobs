@@ -1,0 +1,36 @@
+{
+  "id": "5-wrapup-decisions",
+  "tier": 5,
+  "mode": "wrapup",
+  "fixture": "wrapup-react",
+  "initialBranch": "proto-hero",
+  "title": "Wrap up a prototype: record decisions, bake values, strip knobs",
+  "prompt": "We are done prototyping with knobs on proto-hero. Follow the knobs skill Wrap up steps: make sure saved values are committed, write the decisions note recording what we kept, bake the chosen values into the app code, and remove all knobs scaffolding cleanly.",
+  "checks": {
+    "git": {
+      "mustHaveDecisionsDoc": true
+    },
+    "static": {
+      "typecheck": true,
+      "mustNotImportKnobs": true,
+      "mustRemoveFiles": [
+        "src/controls.ts",
+        "src/Knobs.tsx",
+        "knobs.values.json"
+      ]
+    },
+    "runtime": {
+      "expectMounted": false,
+      "expectBodyIncludes": [
+        "Tune every detail before you ship",
+        "0.65"
+      ],
+      "expectSelectorAttr": {
+        "selector": "[data-variant]",
+        "attr": "data-variant",
+        "value": "centered"
+      },
+      "expectAccentColor": "#5eead4"
+    }
+  }
+}

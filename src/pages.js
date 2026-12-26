@@ -1,6 +1,7 @@
 // Built-in optional pages for the knobs drawer / HUD:
 // changes, presets, settings, notes, and debug.
-import { formatNumber, storageCall } from './store.js';
+import { formatNumber, storageCall, storageTry } from './store.js';
+import { applyValues, copyText, decisions, decisionMarkdown } from './config.js';
 
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
@@ -15,10 +16,21 @@ function fmt(control, value) {
   return formatNumber(control.step, value);
 }
 
-function flashButton(btn, label, ms = 1200) {
-  const orig = btn.textContent;
+const flashes = new WeakMap();
+function flashButton(btn, label) {
+  const previous = flashes.get(btn);
+  clearTimeout(previous?.timer);
+  const orig = previous?.orig ?? btn.textContent;
   btn.textContent = label;
-  setTimeout(() => { if (btn.textContent === label) btn.textContent = orig; }, ms);
+  const timer = setTimeout(() => {
+    btn.textContent = orig;
+    flashes.delete(btn);
+  }, 1500);
+  flashes.set(btn, { orig, timer });
+}
+
+async function copyButton(btn, text) {
+  flashButton(btn, await copyText(text) ? 'Copied' : 'Copy failed');
 }
 
 // --- 1. Changes tab --------------------------------------------------------
@@ -80,22 +92,11 @@ export function changesPage({ store, saveValues, buildShareUrl, print }) {
       };
       const copyJsonBtn = el('button', 'kp-btn', 'Copy JSON');
       copyJsonBtn.type = 'button';
-      copyJsonBtn.onclick = () => {
-        const json = JSON.stringify(store.changed(), null, 2);
-        navigator.clipboard?.writeText(json).then(
-          () => flashButton(copyJsonBtn, 'Copied'),
-          () => flashButton(copyJsonBtn, 'Copied'),
-        );
-      };
+      copyJsonBtn.onclick = () => copyButton(copyJsonBtn, JSON.stringify(store.changed(), null, 2));
       const copyLinkBtn = el('button', 'kp-btn', 'Copy Link');
       copyLinkBtn.type = 'button';
-      copyLinkBtn.onclick = () => {
-        const url = buildShareUrl();
-        navigator.clipboard?.writeText(url).then(
-          () => flashButton(copyLinkBtn, 'Copied'),
-          () => flashButton(copyLinkBtn, 'Copied'),
-        );
-      };
+      if (buildShareUrl) copyLinkBtn.onclick = () => copyButton(copyLinkBtn, buildShareUrl());
+      else copyLinkBtn.hidden = true;
       resetAllBtn = el('button', 'kp-btn', 'Reset all');
       resetAllBtn.type = 'button';
       resetAllBtn.onclick = () => {
@@ -115,16 +116,17 @@ export function changesPage({ store, saveValues, buildShareUrl, print }) {
 
 // --- 2. Presets tab & command ----------------------------------------------
 export function applyPreset(store, preset) {
-  let count = 0;
-  for (const [path, value] of Object.entries(preset.values ?? {})) {
-    if (!store.byPath.has(path)) continue;
-    if (store.set(path, value)) count++;
-  }
-  return count;
+  return applyValues(store, preset.values, { replace: preset.local })
+    ? Object.keys(preset.values).length : null;
 }
 
 function presetMatches(store, preset) {
-  const entries = Object.entries(preset.values ?? {}).filter(([p]) => store.byPath.has(p));
+  const entries = Object.entries(preset.values ?? {});
+  if (entries.some(([path]) => !store.byPath.has(path))) return false;
+  if (preset.local) {
+    return [...store.byPath].every(([path, spec]) =>
+      Object.is(store.control(path), preset.values[path] ?? spec.default));
+  }
   if (!entries.length) return false;
   return entries.every(([path, value]) => Object.is(store.control(path), value));
 }
@@ -141,7 +143,7 @@ export function presetsPage({ store, name, presets = {}, storageArea, print }) {
 
   function saveLocal() {
     if (!storageArea) return;
-    storageCall(storageArea, 'setItem', key, JSON.stringify(local));
+    return storageTry(storageArea, 'setItem', key, JSON.stringify(local)).ok;
   }
 
   function allPresets() {
@@ -176,6 +178,10 @@ export function presetsPage({ store, name, presets = {}, storageArea, print }) {
       if (item.about) main.append(el('span', 'kp-preset-about', item.about));
       main.onclick = () => {
         const count = applyPreset(store, item);
+        if (count === null) {
+          print('Invalid preset ' + item.id, 'err');
+          return flashButton(main.querySelector('.kp-preset-name'), 'Invalid preset');
+        }
         print(`preset ${item.id} (${count} values)`, 'dim');
         render();
       };
@@ -198,7 +204,8 @@ export function presetsPage({ store, name, presets = {}, storageArea, print }) {
   const command = {
     usage: '[name]',
     about: 'list or apply a named preset',
-    run([target]) {
+    run(args) {
+      const target = args.join(' ');
       const items = allPresets();
       if (!target) {
         if (!items.length) return 'no presets';
@@ -208,6 +215,7 @@ export function presetsPage({ store, name, presets = {}, storageArea, print }) {
       const found = items.find(i => i.id === target);
       if (!found) return `unknown preset: ${target}`;
       const count = applyPreset(store, found);
+      if (count === null) return 'invalid preset: ' + found.id;
       render();
       return `applied ${found.id} (${count} values)`;
     },
@@ -236,11 +244,15 @@ export function presetsPage({ store, name, presets = {}, storageArea, print }) {
           event.preventDefault();
           const label = input.value.trim();
           if (!label) return;
-          local[label] = { about: 'saved snapshot', values: store.changed() };
-          saveLocal();
+          if (Object.hasOwn(presets, label) || label === '__proto__') {
+            return flashButton(addBtn, 'Choose another name');
+          }
+          local[label] = { about: 'saved snapshot', values: store.values() };
+          const stored = saveLocal();
+          if (!stored) flashButton(addBtn, 'In memory only');
           input.value = '';
           render();
-          print(`saved preset ${label}`, 'dim');
+          print(`snapshot ${label}${stored ? "" : " (in memory only)"}`, 'dim');
         });
         host.append(listEl, form);
         stop = store.subscribe(() => { if (visible) render(); });
@@ -264,6 +276,9 @@ export function settingsPage({ getState, setLayout, setTheme, actions }) {
     { id: 'plank', label: 'plank' },
     { id: 'plank-light', label: 'light' },
     { id: 'auto', label: 'auto' },
+    { id: 'dial', label: 'dial' },
+    { id: 'dial-light', label: 'dial-light' },
+    { id: 'dial-auto', label: 'dial-auto' },
   ];
 
   let layoutBtns = [];
@@ -351,55 +366,68 @@ export function settingsPage({ getState, setLayout, setTheme, actions }) {
 // --- 4. Notes tab (decision scratchpad) ------------------------------------
 export function notesPage({ store, name, storageArea }) {
   const key = `${name}:notes`;
-  let text = storageArea ? (storageCall(storageArea, 'getItem', key) ?? '') : '';
+  const notes = Object.create(null);
+  let area, scope, message;
+  const known = path => path === '*' || store.byPath.has(path) || store.groups.some(g => g.name === path);
 
-  function buildMarkdown() {
-    const rows = [];
-    for (const [, control] of store.byPath) {
-      const value = store.control(control.path);
-      if (!Object.is(value, control.default)) {
-        rows.push(`| \`${control.path}\` | \`${fmt(control, control.default)}\` | \`${fmt(control, value)}\` |`);
-      }
+  function restore(data, persist = true) {
+    for (const path of Object.keys(notes)) delete notes[path];
+    for (const [path, text] of Object.entries(data ?? {})) {
+      if (known(path) && typeof text === 'string' && text.trim()) notes[path] = text;
     }
-    const parts = [];
-    if (rows.length) {
-      parts.push('| Control | Default | Chosen |\n|---|---|---|\n' + rows.join('\n'));
-    }
-    if (text.trim()) parts.push(text.trim());
-    return parts.join('\n\n') || 'No changes or notes yet.';
+    if (area) area.value = notes[scope.value] ?? '';
+    if (persist) save();
+  }
+
+  function save() {
+    const ok = storageArea && storageTry(storageArea, 'setItem', key, notes['*'] ?? '').ok
+      && storageTry(storageArea, 'setItem', key + ':scoped',
+        JSON.stringify(Object.fromEntries(Object.entries(notes).filter(([path]) => path !== '*')))).ok;
+    if (message) message.textContent = ok ? 'Saved in this browser' : 'In memory only';
+  }
+
+  if (storageArea) {
+    let scoped;
+    try { scoped = JSON.parse(storageCall(storageArea, 'getItem', key + ':scoped')); } catch {}
+    restore({ ...scoped, '*': storageCall(storageArea, 'getItem', key) }, false);
   }
 
   return {
-    getText: () => text,
-    setText(next) {
-      text = String(next ?? '');
-      if (storageArea) storageCall(storageArea, 'setItem', key, text);
-    },
+    record: () => decisions(store, notes),
+    restore,
     page: {
       name: 'notes',
       label: 'notes',
       about: 'decision notes for prototype wrap-up',
       mount(host) {
         const head = el('div', 'kp-head');
-        head.append(el('span', 'kp-count', 'Decision notes'));
+        message = el('span', 'kp-count', 'Decision notes');
+        message.setAttribute('role', 'status');
         const copyBtn = el('button', 'kp-btn', 'Copy markdown');
         copyBtn.type = 'button';
-        copyBtn.onclick = () => {
-          navigator.clipboard?.writeText(buildMarkdown()).then(
-            () => flashButton(copyBtn, 'Copied'),
-            () => flashButton(copyBtn, 'Copied'),
-          );
-        };
-        head.append(copyBtn);
-        const area = el('textarea', 'kp-textarea');
-        area.placeholder = 'Jot why you picked these values (saved locally and included in downloads)…';
+        copyBtn.onclick = () => copyButton(copyBtn, decisionMarkdown(decisions(store, notes)));
+        head.append(message, copyBtn);
+        scope = el('select', 'kp-input kp-note-scope');
+        scope.setAttribute('aria-label', 'Note for');
+        scope.add(new Option('Whole prototype', '*'));
+        for (const group of store.groups) {
+          const section = el('optgroup');
+          section.label = group.label;
+          section.append(new Option('Group · ' + group.label, group.name));
+          for (const control of group.controls) section.append(new Option(control.path, control.path));
+          scope.append(section);
+        }
+        area = el('textarea', 'kp-textarea');
+        area.placeholder = 'Why did you choose these values?';
         area.setAttribute('aria-label', 'Decision notes');
-        area.value = text;
+        scope.onchange = () => { area.value = notes[scope.value] ?? ''; };
+        scope.onchange();
         area.addEventListener('input', () => {
-          text = area.value;
-          if (storageArea) storageCall(storageArea, 'setItem', key, text);
+          if (area.value.trim()) notes[scope.value] = area.value;
+          else delete notes[scope.value];
+          save();
         });
-        host.append(head, area);
+        host.append(head, scope, area);
       },
     },
   };

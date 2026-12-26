@@ -15,6 +15,7 @@
 import { existsSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { aliases, repo, serve } from '../tests/browser/lib/harness.mjs';
+import { drainBeforeClose } from './drain.mjs';
 import * as wingsVdb from './adapters/wings-vdb.mjs';
 import { fixturesPlugin } from './fixtures/routes.mjs';
 import { PREFIXES } from './fixtures/source-side.js';
@@ -62,9 +63,7 @@ function draftPlugin(drafts) {
         if (!originHost || originHost !== req.headers.host) return reply(403, 'same origin only');
         const declared = Number(req.headers['content-length']);
         if (Number.isFinite(declared) && declared > LIMIT) {
-          reply(400, 'the body is over 1 MB', true);
-          req.resume();
-          return;
+          return drainBeforeClose(req, () => reply(400, 'the body is over 1 MB', true));
         }
         let size = 0;
         const chunks = [];
@@ -75,8 +74,7 @@ function draftPlugin(drafts) {
           if (size > LIMIT) {
             over = true;
             chunks.length = 0;
-            reply(400, 'the body is over 1 MB', true);
-            return;
+            return drainBeforeClose(req, () => reply(400, 'the body is over 1 MB', true));
           }
           chunks.push(chunk);
         });
@@ -122,7 +120,7 @@ function localFontPlugin() {
         { tag: 'link', attrs: { rel: 'preload', href: `/${LOCAL_FONT}`, as: 'font', type: 'font/ttf', crossorigin: '' }, injectTo: 'head' },
         {
           tag: 'style',
-          children: `@font-face { font-family: "ABC Areal"; src: url("/${LOCAL_FONT}") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }`,
+          children: `@font-face { font-family: "ABC Areal"; src: url("/${LOCAL_FONT}") format("truetype"); font-weight: 100 900; font-style: normal; font-display: swap; }`,
           injectTo: 'head',
         },
       ];

@@ -152,7 +152,8 @@ try {
         continue;
       }
       const tabs = page.locator('.term-tab');
-      const labels = await tabs.allInnerTexts();
+      // File names retain the input label even when CSS lowercases a tab.
+      const labels = await tabs.allTextContents();
       const stem = id.replace(/[^\w.-]+/g, '-');
       for (let i = 0; i < labels.length; i++) {
         const tab = labels[i];

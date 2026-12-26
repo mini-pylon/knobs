@@ -1,0 +1,70 @@
+* { box-sizing: border-box; }
+:root { --paper: #f7f6ef; --ink: #214bf3; --text: #151613; --rule: color-mix(in srgb, var(--text) 19%, transparent); }
+body { margin: 0; color: var(--text); background: var(--paper); font: 16px 'Helvetica Neue', Arial, sans-serif; }
+button, a { font: inherit; color: inherit; cursor: pointer; text-decoration: none; }
+button { border: 0; background: none; padding: 0; }
+button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
+.sheet { display: flex; flex-direction: column; min-height: 100svh; width: min(90%, 1460px); margin: auto; }
+header, footer, nav, .brand, .looks, .kicker, #open, #install, figcaption { display: flex; align-items: center; }
+header, footer, figcaption { justify-content: space-between; }
+header { height: 98px; border-bottom: 1px solid var(--rule); }
+.brand { font-size: 33px; font-weight: 700; letter-spacing: -.065em; gap: 9px; }
+.brand svg { color: var(--ink); }
+nav { gap: 28px; font-size: 15px; font-weight: 500; }
+nav a:hover, #notes:hover, #replay:hover, #install:hover { text-decoration: underline; text-underline-offset: 4px; }
+main { flex: 1; display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; gap: 3%; padding: 46px 0; }
+body[data-layout="Reverse"] figure { order: -1; }
+.copy { min-width: 0; position: relative; padding: 0 0 16px; }
+.kicker, .label, figcaption, code, #message { font: 12px/1.5 'SFMono-Regular', Consolas, monospace; }
+.kicker, .label, #spec { text-transform: uppercase; letter-spacing: .065em; }
+.kicker { gap: 10px; }
+i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+h1 { font-size: calc(var(--scale, 1) * min(102px, 8.2vw)); font-weight: 500; letter-spacing: -.058em; line-height: .99; margin: 28px 0 24px -.045em; text-wrap: balance; overflow-wrap: anywhere; }
+p { max-width: 425px; margin: 0 0 34px; font-size: clamp(18px,1.5vw,23px); line-height: 1.42; letter-spacing: -.022em; opacity: .84; }
+#open { padding: 0 18px 0 22px; gap: 12px; height: 55px; color: var(--button-ink, white); background: var(--ink); font-size: 17px; font-weight: 500; border-radius: 9px; transition: transform .18s; }
+#open:hover { transform: translateY(-2px); }
+#open svg { width: 21px; }
+kbd { font: 18px monospace; padding: 0 5px; margin-left: 16px; height: 22px; line-height: 26px; border: 1px solid color-mix(in srgb, currentColor 55%, transparent); border-radius: 4px; }
+#install { gap: 12px; margin-top: 24px; }
+code { font-size: 13px; }
+#install svg { width: 17px; }
+#message { position: absolute; padding-top: 4px; }
+figure { position: relative; margin: 0; width: min(100%, 64vh, 690px); justify-self: center; }
+#art { display: block; width: 100%; aspect-ratio: 1; color: var(--ink); }
+#art svg { display: block; width: 100%; overflow: visible; }
+figure::before, figure::after { position: absolute; content: '+'; top: 3%; font: 20px monospace; opacity: .5; }
+figure::before { left: 0; }
+figure::after { right: 0; }
+figcaption { margin-top: -1%; }
+#spec, .label { opacity: .7; }
+footer { padding: 25px 0; border-top: 1px solid var(--rule); font-size: 15px; }
+.looks { gap: 8px; }
+.looks .label { margin-right: 12px; }
+.looks button { border-radius: 100px; border: 1px solid var(--rule); padding: 10px 16px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.looks button::before { content: ''; width: 11px; height: 11px; border-radius: 50%; background: var(--swatch); }
+.looks button:hover, .looks [aria-pressed=true] { border-color: currentColor; }
+@media (min-width: 1001px) {
+  body[data-open] { padding-right: 448px; }
+  body[data-open] h1 { font-size: calc(var(--scale, 1) * min(90px, 5.8vw)); }
+  body[data-open] p { font-size: 17px; }
+  body[data-open] .kicker { font-size: 10px; }
+  body[data-open] .looks .label { display: none; }
+  body[data-open] footer { flex-wrap: wrap; gap: 14px; }
+}
+@media (max-width: 800px) {
+  .sheet { width: 88%; }
+  header { height: 76px; }
+  .brand { font-size: 28px; }
+  .brand svg { width: 27px; }
+  main { grid-template-columns: 1fr; gap: 32px; padding: 44px 0 30px; }
+  figure { width: min(100%, 420px); }
+  h1 { font-size: calc(var(--scale, 1) * 15vw); margin: 20px 0; }
+  p { margin-bottom: 26px; }
+  footer { align-items: flex-start; gap: 20px; flex-direction: column; }
+  .looks { flex-wrap: wrap; }
+  .looks button { padding: 9px 11px; }
+  .label, kbd { display: none; }
+  .kicker, #spec { font-size: 11px; }
+  nav { gap: 16px; }
+  #open { padding-right: 22px; }
+}

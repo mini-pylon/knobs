@@ -44,8 +44,9 @@ async function stage(query) {
   const failed = await page.locator('body').getAttribute('data-error');
   return { page, errors: failed ? [...errors, `data-error: ${failed}`] : errors };
 }
-const tabs = page => page.locator('.term-tab').allInnerTexts();
-const activeTab = page => page.locator('.term-tab.active').innerText();
+// Match the author's label, independent of the theme's text-transform.
+const tabs = page => page.locator('.term-tab').allTextContents();
+const activeTab = page => page.locator('.term-tab.active').textContent();
 
 for (const name of exemplars) {
   test(`the stage mounts the ${name} exemplar with the drawer open`, async () => {

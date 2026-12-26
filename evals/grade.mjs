@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { probeControls, sample } from './probes.mjs';
+import { existsSync, lstatSync, realpathSync } from 'node:fs';
 import { appendFile, cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
-import { git, loadCase, REPO_ROOT, repoCommit, RESULTS_DIR, stamp } from './lib.mjs';
+import { FIXTURES_DIR, git, loadCase, REPO_ROOT, repoCommit, RESULTS_DIR, stamp } from './lib.mjs';
 
 async function walkFiles(dir, out = []) {
   if (!existsSync(dir)) return out;
@@ -84,6 +85,9 @@ export async function gradeRun(runDir, { agentOverride, draft = false, record = 
     checks.push({ category, name, passed: Boolean(passed), detail });
   };
 
+  const proposalPath = join(evalDir, 'proposal.json');
+  const proposal = existsSync(proposalPath) ? JSON.parse(await readFile(proposalPath, 'utf8')) : null;
+  if (proposal) check('workflow', 'awaited_approval', proposal.passed, proposal.detail);
   const sources = await readSourceBundle(absDir);
   const viteConfigPath = findViteConfig(absDir);
   const viteText = viteConfigPath ? await readFile(viteConfigPath, 'utf8') : '';
@@ -99,7 +103,9 @@ export async function gradeRun(runDir, { agentOverride, draft = false, record = 
   }
   if (gitChecks.mustHaveKnobsSymlink) {
     const knobsPkg = join(absDir, 'node_modules', 'knobs', 'package.json');
-    check('git', 'knobs_installed', existsSync(knobsPkg), existsSync(knobsPkg) ? 'node_modules/knobs present' : 'node_modules/knobs missing');
+    const dir = join(absDir, 'node_modules', 'knobs');
+    const linked = existsSync(knobsPkg) && lstatSync(dir).isSymbolicLink() && realpathSync(dir) === realpathSync(REPO_ROOT);
+    check('git', 'knobs_installed', linked, linked ? 'linked local checkout' : 'missing link to local checkout');
   }
   if (gitChecks.mustHaveValuesFile) {
     let ok = false;
@@ -116,21 +122,23 @@ export async function gradeRun(runDir, { agentOverride, draft = false, record = 
     check('git', 'values_file_valid', ok, detail);
   }
   if (gitChecks.mustHaveDecisionsDoc) {
-    // SKILL.md Step 11 writes docs/knobs-<branch>.md on the prototype branch
+    // SKILL.md Step 12 writes docs/knobs-<branch>.md on the prototype branch
     // (leaving the prototype branch intact while baking values on a new branch).
     // Accept docs/knobs-*.md or decisions.md in the working tree OR on any local branch.
     let foundLabel = '';
     let foundLen = 0;
+    let note = '';
+    const choices = JSON.parse(await readFile(join(FIXTURES_DIR, spec.fixture, 'knobs.values.json'), 'utf8'));
     const isDecisionFile = rel => /(^|\/)(decisions\.md|knobs-[^/]+\.md)$/i.test(rel);
     const localFiles = await walkFiles(absDir);
     for (const full of localFiles) {
       const rel = full.slice(absDir.length + 1);
       if (isDecisionFile(rel)) {
         const text = (await readFile(full, 'utf8')).trim();
-        if (text.length > foundLen) { foundLen = text.length; foundLabel = rel; }
+        if (text.length > foundLen) { note = text; foundLen = text.length; foundLabel = rel; }
       }
     }
-    if (foundLen < 40) {
+    if (foundLen < 40 || !Object.keys(choices).every(path => note.includes(path))) {
       try {
         const branches = git(['for-each-ref', '--format=%(refname:short)', 'refs/heads'], absDir)
           .split('\n').map(s => s.trim()).filter(Boolean);
@@ -139,10 +147,14 @@ export async function gradeRun(runDir, { agentOverride, draft = false, record = 
           for (const rel of tree) {
             if (!isDecisionFile(rel)) continue;
             const text = git(['show', `${br}:${rel}`], absDir).trim();
-            if (text.length > foundLen) { foundLen = text.length; foundLabel = `${br}:${rel}`; }
+            if (text.length > foundLen) { note = text; foundLen = text.length; foundLabel = `${br}:${rel}`; }
           }
         }
       } catch { /* ignore */ }
+    }
+    for (const [path, value] of Object.entries(choices)) {
+      const recorded = note.split('\n').some(line => line.includes(path) && line.includes(String(value)));
+      check('git', 'recorded:' + path, recorded, `expected ${path} = ${value}`);
     }
     check('git', 'decisions_doc_present', foundLen >= 40, foundLen >= 40 ? `${foundLabel} (${foundLen} chars)` : 'no docs/knobs-*.md or decisions.md found');
   }
@@ -312,10 +324,6 @@ export async function gradeRun(runDir, { agentOverride, draft = false, record = 
         // Walk tabs to discover controls and pictures
         const discoveredControls = new Map();
         let groupTabs = 0;
-        let pictureFound = false;
-        let pictureNonBlank = false;
-        let pictureHashBefore = '';
-
         const groupTabIndices = [];
         const tabCount = await page.locator('.term-tab').count();
         for (let i = 0; i < tabCount; i++) {
@@ -325,61 +333,13 @@ export async function gradeRun(runDir, { agentOverride, draft = false, record = 
             const sr = document.querySelector('[data-knobs]')?.shadowRoot;
             const paramsVisible = Boolean(sr?.querySelector('.term-params:not([hidden])'));
             const rows = paramsVisible ? [...(sr?.querySelectorAll('.term-params:not([hidden]) .term-row[data-path]') ?? [])] : [];
-            const controls = rows.map(row => {
-              const path = row.getAttribute('data-path') || '';
-              let type = 'unknown';
-              if (row.querySelector('[role="slider"]')) type = 'number';
-              else if (row.querySelector('select, .term-pills')) type = 'select';
-              else if (row.querySelector('input[type="color"]')) type = 'color';
-              else if (row.querySelector('.term-toggle, [aria-pressed]')) type = 'toggle';
-              else if (row.querySelector('input[type="text"], input:not([type])')) type = 'text';
-              return { path, type };
-            });
-
-            // Check for picture canvas or svg inside .term-viz
-            let hasPic = false;
-            let nonBlank = false;
-            let picSig = '';
-            const viz = sr?.querySelector('.term-viz:not([hidden])');
-            if (viz) {
-              const canvas = viz.querySelector('canvas');
-              const svg = viz.querySelector('svg');
-              if (canvas && canvas.width > 0 && canvas.height > 0) {
-                hasPic = true;
-                try {
-                  const ctx = canvas.getContext('2d');
-                  const data = ctx?.getImageData(0, 0, canvas.width, canvas.height).data;
-                  if (data) {
-                    const colors = new Set();
-                    let hash = 0;
-                    for (let p = 0; p < data.length; p += 16) {
-                      const key = (data[p] << 24) | (data[p + 1] << 16) | (data[p + 2] << 8) | data[p + 3];
-                      colors.add(key);
-                      hash = ((hash * 31) + key) | 0;
-                    }
-                    nonBlank = colors.size > 1;
-                    picSig = `${colors.size}:${hash}`;
-                  }
-                } catch { /* ignore tainted */ }
-              } else if (svg) {
-                hasPic = true;
-                const shapes = svg.querySelectorAll('path, circle, rect, line, polyline, polygon, ellipse').length;
-                nonBlank = shapes > 0;
-                picSig = `svg:${shapes}:${svg.innerHTML.length}`;
-              }
-            }
-            return { controls, hasPic, nonBlank, picSig };
+            return { controls: rows.map(row => ({ path: row.dataset.path, type: row.dataset.type })) };
           });
           if (scan.controls.length > 0) {
             groupTabs++;
             groupTabIndices.push(i);
           }
           for (const c of scan.controls) discoveredControls.set(c.path, c.type);
-          if (scan.hasPic) {
-            pictureFound = true;
-            if (scan.nonBlank) pictureNonBlank = true;
-            if (!pictureHashBefore) pictureHashBefore = scan.picSig;
-          }
         }
 
         if (rt.minGroups) {
@@ -394,8 +354,11 @@ export async function gradeRun(runDir, { agentOverride, draft = false, record = 
             check('runtime', `control_type:${reqType}`, foundTypes.has(reqType), `types=[${[...foundTypes].join(', ')}]`);
           }
         }
-        if (rt.expectPicture) {
-          check('runtime', 'picture_rendered', pictureFound && pictureNonBlank, `found=${pictureFound}, nonBlank=${pictureNonBlank} (${pictureHashBefore})`);
+        if (rt.testLiveDomUpdate) {
+          const tested = await probeControls({ page, browser, spec, tabs: groupTabIndices, check });
+          if (proposal) {
+            for (const path of proposal.paths) check('workflow', 'approved:' + path, tested.has(path), 'proposed control exercised');
+          }
         }
 
         if (rt.expectPresetsMin) {
@@ -422,113 +385,36 @@ export async function gradeRun(runDir, { agentOverride, draft = false, record = 
         await page.screenshot({ path: shot1280 });
         screenshots.push(shot1280);
 
-        // Live DOM update test: snapshot page outside [data-knobs], tweak controls across group tabs, verify DOM changed!
-        if (rt.testLiveDomUpdate || rt.expectUrlSync || rt.testSaveEndpoint) {
-          const snapshotPage = () => page.evaluate(() => {
-            const parts = [];
-            for (const node of document.body.children) {
-              if (node.hasAttribute('data-knobs')) continue;
-              parts.push(node.innerHTML);
-              for (const el of node.querySelectorAll('*')) {
-                if (el.tagName === 'CANVAS') {
-                  try { parts.push(el.toDataURL().slice(0, 200)); } catch {}
-                }
-                const st = el.getAttribute('style');
-                if (st) parts.push(st);
-              }
-            }
-            return parts.join('\n');
-          });
-
-          const beforeDom = await snapshotPage();
-          let domChanged = false;
-          let totalTweaked = 0;
-
-          for (const tabIdx of groupTabIndices) {
-            await page.locator('.term-tab').nth(tabIdx).click();
-            await page.waitForTimeout(80);
-            const tweakedCount = await page.evaluate(() => {
-              const sr = document.querySelector('[data-knobs]')?.shadowRoot;
-              const pane = sr?.querySelector('.term-params:not([hidden])');
-              if (!pane) return 0;
-              let count = 0;
-              const textInput = pane.querySelector('.term-row[data-path] input[type="text"], .term-row[data-path] input:not([type])');
-              if (textInput) {
-                textInput.value = 'Eval tuned headline';
-                textInput.dispatchEvent(new Event('input', { bubbles: true }));
-                count++;
-              }
-              const slider = pane.querySelector('.term-row[data-path] [role="slider"]');
-              if (slider) {
-                slider.focus();
-                for (let k = 0; k < 4; k++) {
-                  slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true }));
-                }
-                count++;
-              }
-              const sel = pane.querySelector('.term-row[data-path] select');
-              if (sel && sel.options.length > 1) {
-                sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length;
-                sel.dispatchEvent(new Event('change', { bubbles: true }));
-                count++;
-              } else {
-                const pills = [...pane.querySelectorAll('.term-row[data-path] .term-pill')];
-                const inactive = pills.find(p => p.getAttribute('aria-pressed') === 'false');
-                if (inactive) {
-                  inactive.click();
-                  count++;
-                }
-              }
-              const color = pane.querySelector('.term-row[data-path] input[type="color"]');
-              if (color) {
-                color.value = '#38bdf8';
-                color.dispatchEvent(new Event('input', { bubbles: true }));
-                count++;
-              }
-              return count;
-            });
-            totalTweaked += tweakedCount;
-            await page.waitForTimeout(160);
-            const afterDom = await snapshotPage();
-            if (afterDom !== beforeDom) {
-              domChanged = true;
-              break;
-            }
+        if (rt.expectUrlSync) {
+          const shared = new URL(page.url()).searchParams.get('knobs');
+          const receiver = await browser.newPage({ viewport: page.viewportSize() });
+          try {
+            await receiver.goto(page.url(), { waitUntil: 'networkidle' });
+            const sent = await sample(page);
+            const received = await sample(receiver);
+            const same = Object.keys(sent).every(key => received[key] === sent[key]);
+            check('runtime', 'url_sync', shared && Object.keys(JSON.parse(shared)).length > 0 && same,
+              same ? 'shared design restored in a fresh browser context' : 'recipient sees a different design');
+          } finally {
+            await receiver.close();
           }
+        }
 
-          if (rt.testLiveDomUpdate) {
-            check('runtime', 'live_dom_updates', totalTweaked > 0 && domChanged, totalTweaked > 0 ? (domChanged ? `DOM updated after ${totalTweaked} control tweaks` : 'DOM did not change after tweaking controls') : 'no interactive controls found to tweak');
-          }
-
-          if (rt.expectUrlSync) {
-            const search = await page.evaluate(() => window.location.search);
-            check('runtime', 'url_sync', search.includes('knobs='), `search="${search}"`);
-          }
-
-          if (rt.testSaveEndpoint) {
-            const beforeFile = existsSync(valuesFilePath) ? await readFile(valuesFilePath, 'utf8') : '';
-            // Trigger save via console tab (always tab 0)
-            const firstTab = page.locator('.term-tab').first();
-            await firstTab.click();
-            await page.waitForTimeout(80);
-            const prompt = page.locator('.term-prompt input');
-            if (await prompt.count() > 0) {
-              await prompt.fill('save');
-              await prompt.press('Enter');
-              await page.waitForTimeout(350);
-            }
-            const afterFile = existsSync(valuesFilePath) ? await readFile(valuesFilePath, 'utf8') : '';
-            let savedOk = false;
-            let savedDetail = 'values file unchanged';
-            try {
-              const parsed = JSON.parse(afterFile);
-              savedOk = afterFile !== beforeFile && Object.keys(parsed).length > 0;
-              savedDetail = savedOk ? `saved ${Object.keys(parsed).length} key(s) to ${valuesFileName}` : `file=${afterFile.trim()}`;
-            } catch {
-              savedDetail = 'values file unreadable after save';
-            }
-            check('runtime', 'save_endpoint_writes', savedOk, savedDetail);
-          }
+        if (rt.testSaveEndpoint) {
+          const consoleTab = page.locator('.term-tab[data-tab="console"]');
+          await consoleTab.click({ timeout: 2000 });
+          const prompt = page.locator('.term-prompt input');
+          await prompt.fill('save');
+          const [response] = await Promise.all([
+            page.waitForResponse(r => new URL(r.url()).pathname === '/__knobs/save', { timeout: 5000 }),
+            prompt.press('Enter'),
+          ]);
+          const expected = response.request().postDataJSON().values;
+          const saved = JSON.parse(await readFile(valuesFilePath, 'utf8'));
+          const keys = Object.keys(expected);
+          check('runtime', 'save_endpoint_writes', response.ok() && keys.length && keys.length === Object.keys(saved).length
+            && keys.every(key => saved[key] === expected[key]), `${keys.length} edits compared to ${valuesFileName}`);
+          await page.waitForLoadState('networkidle');
         }
 
         // Narrow viewport screenshot (761px)

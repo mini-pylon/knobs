@@ -184,3 +184,123 @@ test('notes tab persists decision notes and debug tab cleans up page overlays on
   assert.equal(await page.locator('[data-knobs-debug-grid]').count(), 0);
   assert.deepEqual(errors, []);
 });
+
+test('a snapshot restores defaults omitted by a later patch and a shared link wins over earlier local edits', async () => {
+  const tabs = encodeURIComponent(JSON.stringify({ presets: true, changes: true }));
+  await fresh(`tabs=${tabs}&defaultOpen=1&urlSync=1`);
+  await type(page, 'hero.title Shared');
+  await tab('presets').click();
+  await page.locator('.kp-input').fill('First draft');
+  await page.getByText('Save snapshot').click();
+  await tab('fixture').click();
+  await type(page, 'hero.badge off');
+  await type(page, 'preset First draft');
+  assert.equal(await read('hero-badge'), '1');
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async value => { window.link = value; } },
+  }));
+  await tab('changes').click();
+  await page.getByText('Copy Link').click();
+  const url = await page.evaluate(() => window.link);
+  await page.evaluate(() => localStorage.setItem('fixture:values', '{"hero.badge":0,"hero.title":"Old"}'));
+  await page.goto(url);
+  await page.reload();
+  assert.equal(await read('hero-badge'), '1');
+  assert.equal(await read('hero-title'), 'Shared');
+  await fresh(`tabs=${tabs}&defaultOpen=1&initialTab=changes`);
+  assert.equal(await page.getByText('Copy Link').isVisible(), false);
+});
+
+test('hold comparison works for a group or the page, blur restores the edit and links stay unchanged', async () => {
+  await fresh('defaultOpen=1&urlSync=1');
+  await type(page, 'hero.title New');
+  await type(page, 'scene.speed 3');
+  await tab('scene').click();
+  const url = page.url();
+  await page.keyboard.down('Shift');
+  await page.keyboard.down('Backslash');
+  assert.equal(await read('hero-title'), 'New');
+  assert.equal(await page.locator('[aria-label="scene.speed"]').getAttribute('aria-valuenow'), '1');
+  await page.keyboard.up('Backslash');
+  await page.keyboard.up('Shift');
+  assert.equal(await page.locator('[aria-label="scene.speed"]').getAttribute('aria-valuenow'), '3');
+  await page.keyboard.down('Backslash');
+  assert.equal(await read('hero-title'), 'The original headline');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  assert.equal(await read('hero-title'), 'New');
+  await page.keyboard.up('Backslash');
+  await page.locator('.term-compare').hover();
+  await page.mouse.down();
+  assert.equal(await read('hero-title'), 'The original headline');
+  await page.mouse.up();
+  assert.equal(await read('hero-title'), 'New');
+  assert.equal(page.url(), url);
+  assert.deepEqual(errors, []);
+});
+
+test('save validates the acknowledgement and compares resets against the last save', async () => {
+  await fresh('defaultOpen=1');
+  await type(page, 'hero.title New');
+  await page.route('**/__knobs/save', route => route.fulfill({ contentType: 'text/html', body: '<html></html>' }));
+  await type(page, 'save');
+  await page.getByText(/Save unconfirmed/).waitFor();
+  assert.equal(await page.locator('.term-save-state').textContent(), 'Unsaved');
+  await page.route('**/__knobs/save', route => route.fulfill({ json: { saved: 1 } }));
+  await type(page, 'save');
+  await page.locator('.term[data-save-state="saved"]').waitFor({ state: 'attached' });
+  await type(page, 'reset');
+  assert.equal(await page.locator('.term-save-state').textContent(), 'Unsaved');
+});
+
+test('scoped rationale survives download and load, rejected clipboard writes do not claim success', async () => {
+  const tabs = encodeURIComponent(JSON.stringify({ notes: true }));
+  await fresh(`tabs=${tabs}&defaultOpen=1`);
+  await type(page, 'hero.title Chosen');
+  await tab('notes').click();
+  const area = page.locator('.kp-textarea');
+  await area.fill('General');
+  await page.locator('.kp-note-scope').selectOption('hero.title');
+  await area.fill('Shorter on mobile');
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: () => Promise.reject(new Error('blocked')) },
+  }));
+  await page.getByText('Copy markdown').click();
+  await page.getByText('Copy failed').waitFor();
+  await tab('fixture').click();
+  const [download] = await Promise.all([page.waitForEvent('download'), type(page, 'download')]);
+  const { readFile } = await import('node:fs/promises');
+  const file = await download.path();
+  const data = JSON.parse(await readFile(file, 'utf8'));
+  assert.equal(data.decisions.notes['*'], 'General');
+  assert.equal(data.decisions.changes[0].rationale, 'Shorter on mobile');
+  assert.equal(data.decisions.changes[0].chosen, 'Chosen');
+  await tab('notes').click();
+  await area.fill('Temporary');
+  await page.locator('.term-file').setInputFiles(file);
+  await page.waitForFunction(() => document.querySelector('[data-knobs]').shadowRoot.querySelector('textarea').value === 'Shorter on mobile');
+  assert.deepEqual(errors, []);
+});
+
+test('a preset with a stale path refuses the entire patch', async () => {
+  const presets = encodeURIComponent(JSON.stringify({
+    Retired: { values: { 'hero.title': 'Partial', 'hero.removed': 5 } },
+  }));
+  await fresh('defaultOpen=1&initialTab=presets&presets=' + presets);
+  await page.getByText('Retired').click();
+  await page.getByText('Invalid preset', { exact: true }).first().waitFor();
+  assert.equal(await read('hero-title'), 'The original headline');
+  assert.deepEqual(errors, []);
+});
+
+test('comparing a local edit leaves an unshared page URL alone', async () => {
+  await fresh('urlSync=1&defaultOpen=1');
+  const url = page.url();
+  await type(page, 'hero.title Local');
+  await page.goto(url);
+  await tab('hero').click();
+  await page.keyboard.down('Backslash');
+  assert.equal(await read('hero-title'), 'The original headline');
+  await page.keyboard.up('Backslash');
+  assert.equal(await read('hero-title'), 'Local');
+  assert.equal(page.url(), url);
+});

@@ -1,6 +1,7 @@
 import { hint } from './near.js';
 
 const TYPES = new Set(['number', 'toggle', 'select', 'text', 'color']);
+const ITEM_TYPES = new Set(['section', 'readout', 'actions', 'presets']);
 
 // base is a valid file value, otherwise the default.
 // saved holds browser values that differ from base, and is all that is persisted.
@@ -105,7 +106,12 @@ export function defineControls(groups, fileValues = {}) {
       throw new Error(`knobs: bad group name: ${name}`);
     }
     const controls = [];
+    const items = [];
     for (const raw of group.controls ?? []) {
+      if (ITEM_TYPES.has(raw?.type)) {
+        items.push(Object.freeze({ ...raw, group: name }));
+        continue;
+      }
       const key = raw?.key;
       if (typeof key !== 'string' || !/^\w+$/.test(key)) {
         throw new Error(`knobs: bad control key in ${name}: ${key}`);
@@ -121,30 +127,54 @@ export function defineControls(groups, fileValues = {}) {
         if (min > max) throw new Error(`knobs: ${path} needs min at most max`);
         if (step <= 0) throw new Error(`knobs: ${path} needs a positive step`);
       }
-      if (raw.type === 'select' && (!Array.isArray(raw.options) || raw.options.length === 0)) {
-        throw new Error(`knobs: ${path} needs options`);
+      let extraFields = {};
+      if (raw.type === 'select') {
+        if (!Array.isArray(raw.options) || raw.options.length === 0) {
+          throw new Error(`knobs: ${path} needs options`);
+        }
+        const optionItems = [];
+        const optionValues = [];
+        for (const opt of raw.options) {
+          if (typeof opt === 'string') {
+            optionValues.push(opt);
+            optionItems.push(Object.freeze({ value: opt, label: opt }));
+          } else if (opt && typeof opt === 'object' && typeof opt.value === 'string') {
+            optionValues.push(opt.value);
+            optionItems.push(Object.freeze({ ...opt, label: opt.label ?? opt.value }));
+          } else {
+            throw new Error(`knobs: ${path} has an invalid option`);
+          }
+        }
+        extraFields = {
+          options: Object.freeze(optionValues),
+          optionItems: Object.freeze(optionItems),
+        };
       }
-      const normalized = normalize({ ...raw, path, group: name }, raw.value);
+      const spec = { ...raw, ...extraFields, path, group: name };
+      const normalized = normalize(spec, raw.value);
       if (!normalized.ok) {
-        const extra = raw.type === 'select' ? hint(raw.value, raw.options) : '';
+        const extra = raw.type === 'select' ? hint(raw.value, spec.options) : '';
         throw new Error(`knobs: ${path} has an invalid default${extra}`);
       }
-      const control = Object.freeze({ ...raw, path, group: name, default: normalized.value });
+      const control = Object.freeze({ ...spec, default: normalized.value });
       controls.push(control);
+      items.push(control);
       byPath.set(path, control);
     }
     built.push(Object.freeze({
       name,
+      label: group.label ?? name,
       about: group.about ?? '',
       hidden: group.hidden === true,
+      preview: group.preview ?? null,
       controls: Object.freeze(controls),
+      items: Object.freeze(items),
     }));
   }
 
   const frozenGroups = Object.freeze(built);
   const files = fileValues && typeof fileValues === 'object' ? fileValues : {};
   const base = new Map();
-  const live = new Map();
   for (const [path, control] of byPath) {
     let value = control.default;
     if (Object.hasOwn(files, path)) {
@@ -152,10 +182,43 @@ export function defineControls(groups, fileValues = {}) {
       if (normalized.ok) value = normalized.value;
     }
     base.set(path, value);
-    live.set(path, value);
   }
 
+  // Each pair can be declared from either end. Reject ambiguous constraints
+  // before they can produce a partial edit or an invalid saved configuration.
+  const links = new Map();
+  for (const [path, spec] of byPath) {
+    if (spec.type !== 'number') continue;
+    for (const key of ['minWith', 'maxWith']) {
+      const other = spec[key];
+      if (!other) continue;
+      const [low, high] = key === 'maxWith' ? [path, other] : [other, path];
+      if (path === other || byPath.get(other)?.type !== 'number'
+          || byPath.get(low).default > byPath.get(high).default) {
+        throw new Error(`knobs: invalid range ${low} .. ${high}`);
+      }
+      links.set(low + ':' + high, [low, high]);
+    }
+  }
+  function repairRanges(map, fallback) {
+    // Restoring one endpoint can invalidate a neighbouring interval.
+    // Each pass puts at least one more endpoint back on the valid baseline.
+    let repaired;
+    do {
+      repaired = false;
+      for (const [low, high] of links.values()) {
+        if (map.get(low) <= map.get(high)) continue;
+        map.set(low, fallback(low));
+        map.set(high, fallback(high));
+        repaired = true;
+      }
+    } while (repaired);
+  }
+  repairRanges(base, path => byPath.get(path).default);
+  const live = new Map(base);
+
   const saved = new Map();
+  let comparing = new Set();
   const perControl = new Map();
   const subscribers = new Set();
   let storage = null;
@@ -194,7 +257,7 @@ export function defineControls(groups, fileValues = {}) {
 
   function control(path) {
     requirePath(path);
-    return live.get(path);
+    return comparing.has(path) ? byPath.get(path).default : live.get(path);
   }
 
   function fileValue(path) {
@@ -215,34 +278,78 @@ export function defineControls(groups, fileValues = {}) {
     return () => subscribers.delete(fn);
   }
 
+  // Stage and validate the entire edit before touching live or persistent
+  // values. Listeners for the first path can immediately read the last one.
+  function batch(entries) {
+    requireBrowser();
+    if (!entries || typeof entries !== 'object' || Array.isArray(entries)) return false;
+    const staged = new Map();
+    for (const [path, value] of Object.entries(entries)) {
+      requirePath(path);
+      const result = normalize(byPath.get(path), value);
+      if (!result.ok) return false;
+      staged.set(path, result.value);
+    }
+    const read = path => staged.has(path) ? staged.get(path) : live.get(path);
+    let extended;
+    do {
+      extended = false;
+      for (const [low, high] of links.values()) {
+        if (read(low) <= read(high)) continue;
+        if (staged.has(low) && staged.has(high)) return false;
+        const [partner, target] = staged.has(low) ? [high, low] : [low, high];
+        staged.set(partner, normalize(byPath.get(partner), read(target)).value);
+        extended = true;
+      }
+    } while (extended);
+    const changes = [];
+    for (const [path, next] of staged) {
+      remember(path, next);
+      if (Object.is(live.get(path), next)) continue;
+      live.set(path, next);
+      if (!comparing.has(path)) changes.push([path, next]);
+    }
+    persist();
+    for (const [path, value] of changes) emit(path, value);
+    return true;
+  }
+
   function set(path, value) {
     requirePath(path);
-    requireBrowser();
-    const normalized = normalize(byPath.get(path), value);
-    if (!normalized.ok) return false;
-    const next = normalized.value;
-    remember(path, next);
-    persist();
-    if (Object.is(live.get(path), next)) return true;
-    live.set(path, next);
-    emit(path, next);
-    return true;
+    return batch({ [path]: value });
   }
 
   function reset(paths) {
     requireBrowser();
-    const list = paths === undefined ? [...byPath.keys()] : paths;
-    for (const path of list) requirePath(path);
-    const changes = [];
-    for (const path of list) {
-      const next = byPath.get(path).default;
-      remember(path, next);
-      if (Object.is(live.get(path), next)) continue;
-      live.set(path, next);
-      changes.push([path, next]);
+    const entries = {};
+    for (const path of paths ?? byPath.keys()) {
+      requirePath(path);
+      entries[path] = byPath.get(path).default;
     }
-    persist();
-    for (const [path, value] of changes) emit(path, value);
+    batch(entries);
+  }
+
+  // Comparison is a temporary read overlay. Export, save, storage and URL
+  // synchronization always use the actual tuned values, even during a hold.
+  function compareOriginal(paths) {
+    requireBrowser();
+    const next = new Set(paths);
+    for (const path of next) requirePath(path);
+    const before = comparing;
+    comparing = next;
+    for (const path of new Set([...before, ...next])) {
+      if (before.has(path) !== next.has(path) && live.get(path) !== byPath.get(path).default) {
+        emit(path, control(path));
+      }
+    }
+  }
+
+  function values() {
+    const out = {};
+    for (const [path] of byPath) {
+      out[path] = live.get(path);
+    }
+    return out;
   }
 
   function changed() {
@@ -288,15 +395,16 @@ export function defineControls(groups, fileValues = {}) {
       if (Object.is(normalized.value, base.get(path))) continue;
       nextSaved.set(path, normalized.value);
     }
+    const restored = new Map([...base, ...nextSaved]);
+    repairRanges(restored, path => base.get(path));
     const changes = [];
-    for (const [path] of byPath) {
-      const next = nextSaved.has(path) ? nextSaved.get(path) : base.get(path);
+    saved.clear();
+    for (const [path, next] of restored) {
+      remember(path, next);
       if (Object.is(live.get(path), next)) continue;
       live.set(path, next);
       changes.push([path, next]);
     }
-    saved.clear();
-    for (const [path, value] of nextSaved) saved.set(path, value);
     persist();
     for (const [path, value] of changes) emit(path, value);
   }
@@ -314,7 +422,10 @@ export function defineControls(groups, fileValues = {}) {
     onControl,
     subscribe,
     set,
+    batch,
+    compareOriginal,
     reset,
+    values,
     changed,
     attach,
     detach,

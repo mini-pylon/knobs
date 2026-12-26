@@ -204,7 +204,7 @@ function cell(id, options = {}) {
   const figure = document.createElement('figure');
   figure.className = className;
   const frame = document.createElement('iframe');
-  if (fixedSize) frame.width = String(cellWidth);
+  if (fixedSize) figure.style.setProperty('--cell-width', `${cellWidth}px`);
   frame.height = String(cellHeight);
   frame.title = id;
   keepScrollInGrid(frame);
@@ -249,7 +249,7 @@ function cell(id, options = {}) {
 function shotFigure(record, tab, cellWidth) {
   const figure = document.createElement('figure');
   figure.className = 'cell shot';
-  if (fixedSize) figure.style.width = `${cellWidth}px`;
+  if (fixedSize) figure.style.setProperty('--cell-width', `${cellWidth}px`);
   const shot = (record.shots ?? []).find(item => item.tab === tab && item.url);
   if (shot) {
     const img = document.createElement('img');
@@ -274,7 +274,7 @@ function sourceFigure(name, tab, cellWidth, cellHeight) {
   const frame = document.createElement('iframe');
   frame.title = `source:${name}:${tab}`;
   keepScrollInGrid(frame);
-  if (fixedSize) frame.width = String(cellWidth);
+  if (fixedSize) figure.style.setProperty('--cell-width', `${cellWidth}px`);
   frame.height = String(cellHeight);
   const caption = document.createElement('figcaption');
   caption.append('source');

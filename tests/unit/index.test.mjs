@@ -3,7 +3,22 @@ import assert from 'node:assert/strict';
 import * as knobs from '../../src/index.js';
 
 test('the main entry exports exactly the public names', () => {
-  assert.deepEqual(Object.keys(knobs).sort(), ['canvasVisual', 'defineControls', 'fit', 'makePen', 'mountKnobs', 'pixels', 'trace']);
+  assert.deepEqual(
+    Object.keys(knobs).sort(),
+    [
+      'canvasVisual',
+      'curvePreview',
+      'defineControls',
+      'fit',
+      'makePen',
+      'mountKnobs',
+      'pixels',
+      'specimenPreview',
+      'swatchPreview',
+      'trace',
+      'typePreview',
+    ],
+  );
 });
 
 test('mountKnobs with no window is an error', () => {

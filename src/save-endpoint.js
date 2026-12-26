@@ -200,6 +200,15 @@ export function createSaveHandler({ root, loadStore, origins = [], limit = 10000
       }
       if (!Object.is(value, control.default)) paths.push(path);
     }
+    // The file replaces previous overrides. Missing paths revert to schema defaults.
+    const read = path => parsed.values[path] ?? store.byPath.get(path)?.default;
+    for (const [path, control] of store.byPath) {
+      if ((control.minWith && read(path) < read(control.minWith))
+          || (control.maxWith && read(path) > read(control.maxWith))) {
+        send(res, 422, { error: `knobs: invalid linked range at ${path}` });
+        return;
+      }
+    }
     paths.sort();
     for (const path of paths) kept[path] = parsed.values[path];
 
@@ -209,6 +218,6 @@ export function createSaveHandler({ root, loadStore, origins = [], limit = 10000
       send(res, 500, { error: 'knobs: the values file could not be written' });
       return;
     }
-    send(res, 200, { saved: paths.length });
+    send(res, 200, { saved: paths.length, ...(valuesFile === VALUES_FILE ? {} : { file: valuesFile }) });
   }
 }

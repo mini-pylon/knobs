@@ -7,9 +7,7 @@ description: Use when a prototype of a web project is starting, when asked to ad
 
 ## Overview
 
-Knobs (https://github.com/mini-pylon/knobs) is a control drawer for web
-projects. This skill puts it on a prototype branch, proposes controls, wires
-them, and wraps up. Knobs never reaches a default branch or production code.
+Knobs adds live controls to web prototypes. Keep it off default branches and production.
 
 Where your own instructions name a way to branch, commit or keep notes,
 use it in place of the plain steps below.
@@ -22,13 +20,13 @@ use it in place of the plain steps below.
    prototype branch named for the prototype (`proto-hero`), or a git
    worktree on one when another agent is working in the checkout. Every
    later step runs there.
-2. **Install.** If `KNOBS_DIR` is set, the user keeps a knobs checkout:
-   `npm install --save-dev file:$KNOBS_DIR`. npm links it, so a fix to
-   knobs reaches the prototype on a reload; check that `node_modules/knobs`
-   is a symlink. Otherwise:
-   `npm install --save-dev github:mini-pylon/knobs#semver:^0.1.0`.
-   A project not on Vite still gets the drawer, but `save` needs Vite;
-   say that its values come out with `export` instead.
+2. **Install.** If `KNOBS_DIR` is set, link the local checkout:
+   `npm install --save-dev file:$KNOBS_DIR` (confirm `node_modules/knobs`
+   is a symlink). Otherwise run
+   `npm install --save-dev github:mini-pylon/knobs#semver:^0.1.1` and
+   verify its `SHA-384` package digest against `https://pylon.wiki/receipts/knobs.json`
+   (`SLH-DSA-SHA2-128s`, key `61d7ac6fb7cc2eb2`). Non-Vite projects still
+   get the drawer, using `export` instead of `save`.
 3. **Propose.** Read the parts the user named, or the first page a visitor
    sees, and list the controls you would create in three groups:
    - **Variants:** a component's alternative layouts or modes (`select`,
@@ -39,14 +37,15 @@ use it in place of the plain steps below.
    - **Copy:** visible text (`text`), each defaulting to the text the
      project has now, so an untouched control changes nothing.
 
-   For each group, name a picture: the closest exemplar in the index at
-   the end, or "none" where a picture adds nothing (copy text, a lone
+   Keep each group single-purpose (one subject per tab; see `options.md`).
+   For each group, name a picture: a built-in preview from `options.md`, the
+   closest exemplar below, or "none" where it adds nothing (copy text, a lone
    toggle). Suggest setup options from `options.md` where they fit: a
    `layout` (`drawer`, `drawer-top`, `drawer-left`, `drawer-right`, `hud`),
-   `theme` (`terminal`, `plank`, `plank-light`, `auto`), `trigger`,
+   `theme` (`terminal`, `plank`, `plank-light`, `auto`, `dial`, `dial-light`, `dial-auto`), `trigger`,
    built-in `presets`, optional `tabs` (`changes`, `notes`, `settings`,
-   `debug`), or the `renders-tab` extension when changes are costly. The
-   user trims options, pictures and extensions with the controls.
+   `debug`), or `renders-tab` when changes are costly. The user trims options,
+   pictures and extensions with the controls.
 
    Give each control its `group.key`, type, default and the file that will
    read it. Then stop for the user to trim the list or say go.
@@ -55,7 +54,7 @@ use it in place of the plain steps below.
 
 4. **Controls file.** From `templates/controls.ts`: `src/controls.ts` in a
    TypeScript project, `controls.js` otherwise, holding every group in one
-   `defineControls` call. Leave out `bindReact` without React. Write
+   `defineControls` call. Set each control’s `source` to its consuming file. Omit `bindReact` without React. Write
    `knobs.values.json` at the project root as `{}`.
 5. **Plugin.** Add `knobs({ controls: '<controls path>' })` from
    `knobs/vite` to the Vite config's plugins. Behind a proxy that rewrites
@@ -69,7 +68,7 @@ use it in place of the plain steps below.
    file: `useControl('group.key')` inside a React render, `control` or
    `onControl` elsewhere.
 8. **Pictures.** For each picture or extension the user kept, follow
-   `pictures.md`.
+   `pictures.md`. For built-in previews use `recipes.js` instead.
 9. **Hand over.** Tell the user that backtick opens the drawer, `save`
    writes `knobs.values.json`, and `~` opens the performance tab. Show
    the final screenshot with this hand-over.
@@ -80,14 +79,14 @@ When the user says the prototype is done:
 
 10. **Values.** Read `knobs.values.json`; it keeps only what differs from
     the defaults. If the user may have changes not yet saved, ask them to
-    type `save` in the drawer first.
+    type `save` first. For notes, request the downloaded JSON or copied Markdown.
 11. **Commit.** Ask whether to commit the prototype branch, naming what the
     commit would hold. On a yes, commit it. Stop until it is committed.
 12. **Decisions note.** Fill `templates/decisions.md`: each changed
     control, its default, the user's choice, any rationale from the `notes`
     tab and the file that reads it, naming the commit from step 11. Write
     it to `docs/knobs-<prototype branch>.md`, unless the project keeps such
-    notes somewhere of its own. Ask before committing it, as its own
+    notes elsewhere. Ask before committing it, as its own
     commit.
 13. **Share.** Offer to share each checked picture the user liked,
     following `share.md`.

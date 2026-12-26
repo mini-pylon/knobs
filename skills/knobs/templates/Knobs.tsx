@@ -9,7 +9,7 @@ export function Knobs() {
   useEffect(() => mountKnobs(knobs, {
     name: 'PROJECT',
     // layout: 'hud',          // 'drawer' | 'drawer-top' | 'drawer-left' | 'drawer-right' | 'hud'
-    // theme: 'plank',         // 'terminal' | 'plank' | 'plank-light' | 'auto'
+    // theme: 'plank',         // 'terminal' | 'plank' | 'plank-light' | 'auto' | 'dial' | 'dial-light' | 'dial-auto'
     // trigger: 'pill',        // true | 'pill' | 'corner'
     // tabs: { changes: true, settings: true },
   }), []);

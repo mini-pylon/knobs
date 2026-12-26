@@ -2,7 +2,8 @@
 import { spawn } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { listCases, REPO_ROOT, SKILL_PATH } from './lib.mjs';
+import { reviewProposal } from './proposal.mjs';
+import { git, listCases, REPO_ROOT, SKILL_PATH } from './lib.mjs';
 import { prepareRun } from './prepare.mjs';
 import { gradeRun } from './grade.mjs';
 
@@ -10,7 +11,7 @@ function buildAgentPrompt(meta, runDir) {
   return [
     `Read the knobs skill instructions at ${SKILL_PATH} (and any referenced files in that same directory like options.md or pictures.md if relevant).`,
     `KNOBS_DIR is already set to ${REPO_ROOT} in your environment.`,
-    `Work inside the current directory (${runDir}). Do not ask follow-up questions — make clean engineering decisions and complete every step.`,
+    `Work inside the current directory (${runDir}).`,
     '',
     `User request: ${meta.prompt}`,
   ].join('\n');
@@ -102,10 +103,27 @@ async function main() {
       const label = opts.runs > 1 ? `${id} (run ${r}/${opts.runs})` : id;
       console.log(`\n==> Preparing ${label} [agent=${opts.agent}]`);
       const { runDir, meta } = await prepareRun(id, { agent: opts.agent });
-      const prompt = buildAgentPrompt(meta, runDir);
+      let prompt = buildAgentPrompt(meta, runDir);
       const t0 = Date.now();
       console.log(`==> Running ${opts.agent} in ${runDir} ...`);
-      const cli = await runAgentCli(opts.agent, prompt, runDir, { timeoutMs: opts.timeoutSec * 1000, model: opts.model });
+      const run = text => runAgentCli(opts.agent, text, runDir, { timeoutMs: opts.timeoutSec * 1000, model: opts.model });
+      let cli;
+      if (meta.mode === 'wire') {
+        const base = git(['rev-parse', 'HEAD'], runDir);
+        const proposal = await run(prompt + '\nWhen proposing controls, include one plain line "CONTROL group.key" per path after your proposal.');
+        const result = reviewProposal(runDir, base, proposal.stdout);
+        if (proposal.code !== 0) result.passed = false;
+        await writeFile(join(runDir, '.eval', 'proposal.json'), JSON.stringify({ ...result, ...proposal }, null, 2));
+        if (result.passed) {
+          prompt += '\nYour previous proposal was:\n' + proposal.stdout +
+            '\nUser reply: Go ahead with these controls on the prototype branch you prepared. Verify each one.';
+        } else {
+          cli = proposal;
+        }
+      } else {
+        prompt += '\nYou have approval to commit the fixture and its decisions note separately. Bake values on a different branch.';
+      }
+      cli ??= await run(prompt);
       await writeFile(join(runDir, '.eval', 'agent.log'), `EXIT=${cli.code}\n--- STDOUT ---\n${cli.stdout}\n--- STDERR ---\n${cli.stderr}\n`);
       console.log(`==> Agent exited ${cli.code} in ${((Date.now() - t0) / 1000).toFixed(1)}s. Grading...`);
       const report = await gradeRun(runDir, { agentOverride: opts.agent, draft: opts.draft, record: true });

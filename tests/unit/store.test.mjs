@@ -421,3 +421,137 @@ test('a write that failed in one storage area is never written to another', t =>
   assert.equal(knobs.control('hero.title'), 'Second');
   assert.deepEqual(JSON.parse(second.map.get('k')), { 'hero.title': 'Second' });
 });
+
+test('values() returns every control value while changed() returns only diffs', t => {
+  inBrowser(t);
+  const knobs = defineControls(schema());
+  assert.deepEqual(knobs.values(), {
+    'hero.variant': 'split',
+    'hero.title': 'The original headline',
+    'hero.overlay': 0.4,
+    'hero.badge': 1,
+    'hero.accent': '#e8c547',
+    'product.price': 10,
+  });
+  assert.deepEqual(knobs.changed(), {});
+  knobs.set('hero.variant', 'full');
+  assert.equal(knobs.values()['hero.variant'], 'full');
+  assert.deepEqual(knobs.changed(), { 'hero.variant': 'full' });
+});
+
+test('rich select options keep options as string values and expose optionItems', () => {
+  const knobs = defineControls([
+    {
+      name: 'ui',
+      controls: [
+        { type: 'section', label: 'Look' },
+        {
+          key: 'theme',
+          type: 'select',
+          value: 'obsidian',
+          options: [
+            { value: 'obsidian', label: 'Obsidian', swatch: ['#000', '#0f0'] },
+            { value: 'cobalt', label: 'Cobalt', swatch: ['#002', '#0af'] },
+          ],
+        },
+        { type: 'readout', label: 'Summary', value: get => String(get('ui.theme')) },
+      ],
+    },
+  ]);
+  const ctrl = knobs.byPath.get('ui.theme');
+  assert.deepEqual(ctrl.options, ['obsidian', 'cobalt']);
+  assert.equal(ctrl.optionItems.length, 2);
+  assert.equal(ctrl.optionItems[0].label, 'Obsidian');
+  // Non-stateful UI items stay in group.items without polluting group.controls or byPath.
+  assert.equal(knobs.groups[0].controls.length, 1);
+  assert.equal(knobs.groups[0].items.length, 3);
+  assert.equal(knobs.byPath.size, 1);
+});
+
+test('linked minWith / maxWith number controls keep min <= max', t => {
+  inBrowser(t);
+  const knobs = defineControls([
+    {
+      name: 'fade',
+      controls: [
+        { key: 'minGap', type: 'number', value: 50, min: 0, max: 300, step: 5, maxWith: 'fade.maxGap' },
+        { key: 'maxGap', type: 'number', value: 150, min: 0, max: 300, step: 5, minWith: 'fade.minGap' },
+      ],
+    },
+  ]);
+  knobs.set('fade.minGap', 220);
+  assert.equal(knobs.control('fade.minGap'), 220);
+  assert.equal(knobs.control('fade.maxGap'), 220);
+
+  knobs.set('fade.maxGap', 80);
+  assert.equal(knobs.control('fade.maxGap'), 80);
+  assert.equal(knobs.control('fade.minGap'), 80);
+});
+
+test('batch notifies with a complete design, writes once and rejects partial failure', t => {
+  inBrowser(t);
+  const store = defineControls(schema());
+  let writes = 0;
+  store.attach({ getItem: () => null, setItem: () => writes++ }, 's');
+  writes = 0;
+  const seen = [];
+  store.subscribe(() => seen.push(store.changed()));
+  const next = { 'hero.title': 'New', 'hero.badge': 0 };
+  assert.equal(store.batch(next), true);
+  assert.deepEqual(seen, [next, next]);
+  assert.equal(store.batch({ 'hero.title': 'Lost', 'hero.accent': 'bad' }), false);
+  assert.throws(() => store.batch({ 'hero.title': 'Lost', missing: 12 }), /unknown control/);
+  assert.deepEqual(store.changed(), next);
+  assert.equal(writes, 1);
+});
+
+test('original comparison affects reads only, including scoped changes made during the hold', t => {
+  inBrowser(t);
+  const store = defineControls(schema(), { 'hero.title': 'Saved' });
+  const storage = memoryStorage();
+  store.attach(storage, 'test');
+  store.set('hero.badge', 0);
+  const before = storage.map.get('test');
+  store.compareOriginal(['hero.title']);
+  assert.equal(store.control('hero.title'), 'The original headline');
+  assert.equal(store.control('hero.badge'), 0);
+  assert.equal(store.values()['hero.title'], 'Saved');
+  assert.equal(storage.map.get('test'), before);
+  store.set('hero.title', 'New');
+  store.compareOriginal();
+  assert.equal(store.control('hero.title'), 'New');
+});
+
+test('linked ranges survive reset, rejected batches and stale persisted values', t => {
+  inBrowser(t);
+  const groups = [{ name: 'r', controls: [
+    { type: 'number', key: 'low', value: 5, min: 0, max: 30, step: 1, maxWith: 'r.high' },
+    { type: 'number', key: 'high', value: 15, min: 0, max: 30, step: 1 },
+  ] }];
+  const store = defineControls(groups, { 'r.low': 25 });
+  assert.deepEqual(store.changed(), {});
+  store.attach(memoryStorage({ s: '{"r.high":1}' }), 's');
+  assert.deepEqual(store.changed(), {});
+  store.set('r.low', 25);
+  store.reset(['r.high']);
+  assert.deepEqual(store.values(), { 'r.low': 15, 'r.high': 15 });
+  assert.equal(store.batch({ 'r.high': 10, 'r.low': 12 }), false);
+  assert.equal(store.batch({ 'r.low': 21, 'r.high': 24 }), true);
+  assert.deepEqual(store.values(), { 'r.low': 21, 'r.high': 24 });
+});
+
+test('range repairs and edits propagate through a chain in either direction', t => {
+  inBrowser(t);
+  const groups = [{ name: 'r', controls: [
+    { type: 'number', key: 'a', value: 5, min: 0, max: 30, step: 1, maxWith: 'r.b' },
+    { type: 'number', key: 'b', value: 10, min: 0, max: 30, step: 1, maxWith: 'r.c' },
+    { type: 'number', key: 'c', value: 15, min: 0, max: 30, step: 1 },
+  ] }];
+  const store = defineControls(groups, { 'r.a': 18, 'r.b': 20 });
+  assert.deepEqual(store.changed(), {});
+  assert.equal(store.batch(null), false);
+  assert.equal(store.set('r.c', 2), true);
+  assert.deepEqual(Object.values(store.values()), [2, 2, 2]);
+  assert.equal(store.set('r.a', 22), true);
+  assert.deepEqual(Object.values(store.values()), [22, 22, 22]);
+});

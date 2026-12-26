@@ -29,10 +29,14 @@ async function fresh({ base = '/' } = {}) {
   site = await serve(fixture.root, { base, plugins: [knobs({ controls: 'controls.js' })] });
   page = await newPage(browser);
   errors = collectErrors(page);
-  await page.goto(new URL(base, site.url).href);
+  // Edits before the HMR client connects can miss the full-reload message.
+  await page.goto(new URL(base, site.url).href, { waitUntil: 'networkidle' });
   await page.locator('[data-knobs]').waitFor({ state: 'attached' });
 }
-const waitForBoot = n => page.waitForFunction(count => window.__boots === count, n);
+async function waitForBoot(n) {
+  await page.waitForFunction(count => window.__boots === count, n);
+  await page.waitForLoadState('networkidle');
+}
 const read = id => page.locator(`#read-${id}`).textContent();
 const values = () => JSON.parse(readFileSync(file('knobs.values.json'), 'utf8'));
 

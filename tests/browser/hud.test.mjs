@@ -179,6 +179,71 @@ test('plank theme renders segmented pills, reset actions, and dark/light schemes
   assert.deepEqual(errors, []);
 });
 
+test('dial theme renders DialKit full-bleed sliders, inline numeric edit, segmented pills, and dark/light schemes', async () => {
+  await fresh('layout=hud&theme=dial');
+  await openDrawer(page);
+
+  const darkInfo = await page.evaluate(() => {
+    const root = document.querySelector('[data-knobs]').shadowRoot;
+    const term = root.querySelector('.term');
+    const drawer = root.querySelector('.term-drawer');
+    const slider = root.querySelector('[data-path="hero.overlay"] .term-dial-slider');
+    return {
+      theme: term.dataset.theme,
+      scheme: term.dataset.scheme,
+      bg: getComputedStyle(drawer).backgroundColor,
+      radius: getComputedStyle(drawer).borderRadius,
+      sliderHeight: Math.round(slider.getBoundingClientRect().height),
+      hashmarks: slider.querySelectorAll('.term-dial-hashmark').length,
+    };
+  });
+  assert.deepEqual(darkInfo, {
+    theme: 'dial',
+    scheme: 'dark',
+    bg: 'rgb(33, 33, 33)',
+    radius: '14px',
+    sliderHeight: 36,
+    hashmarks: 9,
+  });
+
+  // Clicking the slider value opens inline numeric edit and commits on Enter.
+  const valueEl = page.locator('[data-path="hero.overlay"] .term-dial-value');
+  await valueEl.click();
+  const numInput = page.locator('[data-path="hero.overlay"] .term-dial-input');
+  assert.equal(await numInput.isVisible(), true);
+  await numInput.fill('0.75');
+  await numInput.press('Enter');
+  assert.equal(await read('hero-overlay'), '0.75');
+  assert.equal(await numInput.isVisible(), false);
+
+  // Compact select renders as segmented pills inside the 36px row.
+  const pills = page.locator('[data-path="hero.variant"] .term-pill');
+  assert.deepEqual(await pills.allTextContents(), ['split', 'full', 'stacked']);
+  await pills.nth(1).click();
+  assert.equal(await read('hero-variant'), 'full');
+  assert.equal(await pills.nth(1).getAttribute('aria-pressed'), 'true');
+
+  // Keyboard arrow on Dial slider updates value and Backspace resets it.
+  const slider = page.locator('[data-path="hero.overlay"] .term-dial-slider');
+  await slider.focus();
+  await slider.press('ArrowRight');
+  assert.equal(await read('hero-overlay'), '0.76');
+  await slider.press('Backspace');
+  assert.equal(await read('hero-overlay'), '0.4');
+
+  // Light variant uses #fafafa surface and dark ink.
+  await fresh('layout=hud&theme=dial-light');
+  await openDrawer(page);
+  const lightInfo = await page.evaluate(() => {
+    const root = document.querySelector('[data-knobs]').shadowRoot;
+    const term = root.querySelector('.term');
+    const drawer = root.querySelector('.term-drawer');
+    return { scheme: term.dataset.scheme, bg: getComputedStyle(drawer).backgroundColor };
+  });
+  assert.deepEqual(lightInfo, { scheme: 'light', bg: 'rgb(250, 250, 250)' });
+  assert.deepEqual(errors, []);
+});
+
 test('drawer + plank and hud + terminal combinations mount cleanly', async () => {
   await fresh('layout=drawer&theme=plank');
   await openDrawer(page);

@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { drainBeforeClose } from '../../drain.mjs';
 import { encodePng } from '../../png.mjs';
 import { dumps, loads, PyNum, resolve, typedVars } from './python.mjs';
 import { sourceUrl, withoutTrailingSlash } from '../source-side.js';
@@ -119,8 +120,6 @@ function isRecord(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value) && !(value instanceof PyNum);
 }
 
-// Answer, then drop the unread remainder. Destroying first resets the socket
-// and the client never sees the 400.
 function refuseOversize(req, res) {
   if (res.headersSent || res.writableEnded) return;
   const payload = '{"error":"the body is over 1 MB"}';
@@ -130,8 +129,7 @@ function refuseOversize(req, res) {
     'connection': 'close',
     'content-length': String(Buffer.byteLength(payload)),
   });
-  res.end(payload);
-  req.resume();
+  drainBeforeClose(req, () => res.end(payload));
 }
 
 function readBody(req, res) {

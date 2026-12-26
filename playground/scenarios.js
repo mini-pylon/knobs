@@ -10,6 +10,7 @@
 // values for defineControls, and options are mountKnobs options (visuals,
 // pages, commands, status) besides the name.
 import { randomSchema } from './random.js';
+import { createShowcase } from './showcase.js';
 
 export const JSON_KEY = 'knobs-playground:json';
 
@@ -115,6 +116,7 @@ export async function resolveScenario(params) {
   if (kind === 'exemplar') return folder(exemplars, 'exemplar', arg);
   if (kind === 'draft') return folder(drafts, 'draft', arg);
   if (kind === 'capture') return capture(arg, params.get('set') ?? 'defaults');
+  if (kind === 'showcase') return createShowcase();
   if (kind === 'stress') return { groups: stress };
   if (kind === 'random') {
     const seed = Number(arg);

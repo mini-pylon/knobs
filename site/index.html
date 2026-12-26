@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Knobs — Live controls for web prototypes</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./site.css">
+</head>
+<body>
+  <div class="sheet">
+    <header>
+      <a class="brand" href="./" aria-label="Knobs home"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="3"/><path d="M16 16L24 8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>knobs</a>
+      <nav>
+        <a href="https://github.com/mini-pylon/knobs#readme">Docs ↗</a>
+        <a href="https://github.com/mini-pylon/knobs">GitHub ↗</a>
+      </nav>
+    </header>
+    <main>
+      <div class="copy">
+        <div class="kicker"><i></i> Live controls for web prototypes</div>
+        <h1>Tune it live.</h1>
+        <p>Ask your coding agent to add Knobs. Adjust layout, motion, color and copy right on the page, then keep the choices you like.</p>
+        <button id="open"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><path d="M1 6h4m5 0h9M1 14h9m5 0h4"/><circle cx="7.5" cy="6" r="2.5"/><circle cx="12.5" cy="14" r="2.5"/></svg><span>Tune this page</span><kbd>`</kbd></button>
+        <button id="install" title="Copy install command"><code>npx skills add mini-pylon/knobs</code><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 5V3H3v10h2"/></svg></button>
+        <span id="message" role="status"></span>
+      </div>
+      <figure>
+        <button id="art" aria-label="Replay mark animation"></button>
+        <figcaption><span id="spec"></span><button id="replay">↻ Replay</button></figcaption>
+      </figure>
+    </main>
+    <footer>
+      <div class="looks" aria-label="Page presets">
+        <span class="label">Presets</span>
+        <button data-look="Studio">Studio</button>
+        <button data-look="Press">Press</button>
+        <button data-look="After dark">After dark</button>
+      </div>
+      <button id="notes">Review decisions →</button>
+    </footer>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

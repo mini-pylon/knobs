@@ -23,7 +23,7 @@ const fixtures = params.get('fixtures') === '1';
 const textarea = $('.source textarea');
 
 // --- scenario picker -------------------------------------------------------
-const choices = [['stress', 'stress'], ['random', 'random (seeded)'], ...exemplarNames.map(n => [`exemplar:${n}`, `exemplar: ${n}`]),
+const choices = [['showcase', 'showcase (all components)'], ['stress', 'stress'], ['random', 'random (seeded)'], ...exemplarNames.map(n => [`exemplar:${n}`, `exemplar: ${n}`]),
   ...draftNames.map(n => [`draft:${n}`, `draft: ${n}`]), ...captureNames.map(n => [`capture:${n}`, `capture: ${n}`]), ...(editor ? [['json', 'edited schema']] : [])];
 const picker = $('.scenario');
 for (const [value, label] of choices) picker.append(new Option(label, value));

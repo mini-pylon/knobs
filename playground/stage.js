@@ -99,9 +99,10 @@ function openTab(name) {
   const host = document.querySelector(`[data-knobs="${NAME}"]`);
   const buttons = [...host.shadowRoot.querySelectorAll('.term-tab')];
   const firstPage = window.__stage.options.pages?.[0];
-  const fallback = firstPage ? (firstPage.label ?? firstPage.name) : window.__stage.groups.find(g => !g.hidden)?.name;
+  const firstGroup = window.__stage.groups.find(g => !g.hidden);
+  const fallback = firstPage ? (firstPage.label ?? firstPage.name) : (firstGroup?.name ?? null);
   const want = name ?? fallback;
-  const button = buttons.find(b => b.textContent === want);
+  const button = buttons.find(b => b.dataset.tab === want || b.textContent === want);
   if (!button) throw new Error(`no tab: ${want}`);
   button.click();
 }

@@ -65,9 +65,10 @@ test('nothing in the skill depends on one machine or one person', () => {
 test('the skill installs the package from $KNOBS_DIR or a tagged GitHub release', () => {
   const text = readFileSync(skillPath, 'utf8');
   assert.match(text, /file:\$KNOBS_DIR/);
-  assert.match(text, /github:mini-pylon\/knobs#semver:\^0\.1\.0/);
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '0.1.0', 'the semver range in the skill matches the package version');
+  const install = 'github:mini-pylon/knobs#semver:^' + pkg.version;
+  assert.ok(text.includes(install));
+  assert.ok(readFileSync(join(root, 'README.md'), 'utf8').includes(install));
 });
 
 test('each exemplar README is at most 250 words', () => {
@@ -105,7 +106,7 @@ test('options.md documents every layout, theme, built-in tab and setup option', 
   const options = readFileSync(join(dir, 'options.md'), 'utf8');
   for (const token of [
     'drawer-top', 'drawer-left', 'drawer-right', 'hud', 'anchor',
-    'terminal', 'plank', 'plank-light', 'auto',
+    'terminal', 'plank', 'plank-light', 'auto', 'dial', 'dial-light', 'dial-auto',
     'defaultOpen', 'trigger', 'shortcut', 'persist', 'urlSync', 'initialTab', 'presets', 'valuesFile',
     'changes', 'settings', 'notes', 'debug',
   ]) {

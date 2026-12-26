@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { cp, mkdir, readdir, symlink, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { FIXTURES_DIR, git, listCases, loadCase, REPO_ROOT, RUNS_DIR, SKILL_PATH, stamp } from './lib.mjs';
 
 const SHARED_PACKAGES = ['vite', 'react', 'react-dom', 'typescript', '.bin'];
@@ -15,7 +15,7 @@ export async function prepareRun(caseId, { dir, agent = 'manual' } = {}) {
 
   const runDir = dir ? resolve(dir) : join(RUNS_DIR, `${spec.id}-${stamp()}`);
   await mkdir(runDir, { recursive: true });
-  await cp(fixtureDir, runDir, { recursive: true });
+  await cp(fixtureDir, runDir, { recursive: true, filter: path => basename(path) !== 'node_modules' });
 
   // Local .gitignore inside the eval workspace so node_modules and .eval metadata stay untracked.
   await writeFile(join(runDir, '.gitignore'), 'node_modules/\n.eval/\ndist/\n');

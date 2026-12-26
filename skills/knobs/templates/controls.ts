@@ -9,7 +9,7 @@ export const knobs = defineControls([
   // Group names are what the drawer's tabs show; keys are read as 'group.key'.
   { name: 'hero', about: 'Homepage hero', controls: [
     // Variant: the component's alternative layouts.
-    { key: 'layout', type: 'select', value: 'split', options: ['split', 'full', 'stacked'] },
+    { key: 'layout', source: 'src/Hero.tsx', type: 'select', value: 'split', options: ['split', 'full', 'stacked'] },
     // Copy: the default is the text the project has now.
     { key: 'title', type: 'text', value: 'The headline as it is today' },
     // Variables: numbers with a range, toggles as 1 or 0, colors as #rrggbb.

@@ -1,4 +1,5 @@
 node_modules/
+site/dist/
 tests/.tmp/
 .worktrees/
 playground/.shots/

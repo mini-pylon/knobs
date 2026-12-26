@@ -11,6 +11,8 @@ const store = defineControls([{ name: 'hero', controls: [
   { key: 'variant', type: 'select', value: 'split', options: ['split', 'full'] },
   { key: 'title', type: 'text', value: 'Original' },
   { key: 'overlay', type: 'number', value: 0.4, min: 0, max: 1, step: 0.01 },
+  { key: 'start', type: 'number', value: 1, min: 0, max: 10, step: 1, maxWith: 'hero.end' },
+  { key: 'end', type: 'number', value: 6, min: 0, max: 10, step: 1 },
 ] }]);
 const PUBLIC = 'https://proto.example.test';
 const BEFORE = '{"untouched":true}\n';
@@ -86,6 +88,8 @@ for (const [name, options, status] of [
   ['an unknown path', { body: values({ 'hero.nope': 1 }) }, 422],
   ['a select value not in its options', { body: values({ 'hero.variant': 'gone' }) }, 422],
   ['a number out of range', { body: values({ 'hero.overlay': 2 }) }, 422],
+  ['a reversed range', { body: values({ 'hero.start': 5, 'hero.end': 2 }) }, 422],
+  ['a range that crosses the omitted default', { body: values({ 'hero.start': 7 }) }, 422],
   ['a number off its step', { body: values({ 'hero.overlay': 0.123 }) }, 422],
   ['a string for a number', { body: values({ 'hero.overlay': '0.5' }) }, 422],
   ['one bad value among good ones', { body: values({ 'hero.title': 'fine', 'hero.nope': 1 }) }, 422],

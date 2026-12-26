@@ -1,6 +1,6 @@
 {
   "name": "knobs",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -27,6 +27,9 @@
     }
   },
   "scripts": {
+    "demo": "vite site --host 127.0.0.1 --port 5381 --strictPort",
+    "demo:build": "vite build site",
+    "test:install": "node tests/e2e/install.mjs",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
     "test:invariants": "node --test \"tests/invariants/*.test.mjs\"",
     "test:invariants:100k": "KNOBS_INVARIANT_CASES=100000 node --test \"tests/invariants/*.test.mjs\"",

@@ -1,5 +1,6 @@
 ---
 name: knobs
+license: MIT
 description: Use when a prototype of a web project is starting, when asked to add a control drawer or live controls to a web project, or when a prototype with a control drawer is done and needs wrapping up, or when a control group needs a picture or a drawer command
 ---
 
